@@ -1,0 +1,32 @@
+services:
+  groww-voice-of-customer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - PORT=${PORT:-8000}
+      - LLM_PROVIDER=${LLM_PROVIDER:-auto}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - APP_PUBLIC_URL=${APP_PUBLIC_URL:-https://pulse.zanfort.com}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-Groww Product Pulse <onboarding@resend.dev>}
+      - NOTION_API_KEY=${NOTION_API_KEY:-}
+      - NOTION_PAGE_ID=${NOTION_PAGE_ID:-}
+      - GMAIL_ACCESS_TOKEN=${GMAIL_ACCESS_TOKEN:-}
+      - SUPPORT_EMAIL_TO=${SUPPORT_EMAIL_TO:-product-support@example.com}
+    volumes:
+      - pulse_data:/app/data
+      - pulse_deliverables:/app/deliverables
+    restart: unless-stopped
+
+volumes:
+  pulse_data:
+  pulse_deliverables:

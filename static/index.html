@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groww Voice of Customer · Product &amp; Support Ops</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">G</div>
+        <div>
+          <h1>Groww Voice of Customer</h1>
+          <p class="subtitle">Weekly sentiment intelligence, fee clarity &amp; support operations</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="datasetSelect" class="input-ctrl" title="Review dataset">
+          <option value="full">Last 11 Weeks (3,044)</option>
+          <option value="sample">Sample Batch (50)</option>
+        </select>
+        <select id="providerSelect" class="input-ctrl" title="Synthesis engine">
+          <option value="auto">Engine: Auto</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="groq">Groq</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="gemini">Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="none">Local Rules</option>
+        </select>
+        <label class="toggle-pill" title="Pull latest reviews from Google Play before analyzing">
+          <input type="checkbox" id="scrapeLiveToggle" />
+          <span>Sync Play Store</span>
+        </label>
+        <label class="btn btn-secondary upload-label">
+          Import CSV
+          <input type="file" id="csvUploadInput" accept=".csv" hidden />
+        </label>
+        <button id="newRunBtn" class="btn btn-primary">Refresh Insights</button>
+      </div>
+    </header>
+
+    <!-- Compact Pipeline Status Bar -->
+    <section class="stepper-card">
+      <div class="stepper" id="pipelineStepper">
+        <div class="step" data-step="1"><span class="step-dot"></span>Collect Reviews</div>
+        <div class="step" data-step="2"><span class="step-dot"></span>Cluster Themes</div>
+        <div class="step" data-step="3"><span class="step-dot"></span>Synthesize KPIs</div>
+        <div class="step" data-step="4"><span class="step-dot"></span>QA Verification</div>
+        <div class="step" data-step="5"><span class="step-dot"></span>Ready to Dispatch</div>
+      </div>
+      <div class="run-meta">
+        <span id="runStatusBadge" class="badge badge-neutral">Refreshing...</span>
+        <span id="threadMeta" class="mono-meta">run: —</span>
+      </div>
+    </section>
+
+    <!-- Loading Banner -->
+    <div id="loadingBanner" class="loading-banner hidden">
+      <div class="spinner"></div>
+      <span id="loadingText">Generating fresh weekly product pulse and customer insights...</span>
+    </div>
+
+    <main id="dashboardMain" class="dashboard-main">
+      <!-- Weekly Overview + KPI Strip -->
+      <section class="exec-card">
+        <div class="exec-head">
+          <div>
+            <span class="eyebrow">Weekly Overview</span>
+            <h2 id="execHeadline">—</h2>
+            <p id="execSummary" class="exec-summary">—</p>
+          </div>
+          <div id="verifierPill" class="verifier-pill">—</div>
+        </div>
+        <div class="kpi-strip">
+          <div class="stat-box">
+            <span class="stat-label">Reviews Analyzed</span>
+            <strong id="statTotalReviews" class="stat-val">—</strong>
+            <span id="statDateWindow" class="stat-sub">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Weighted Rating</span>
+            <strong id="statAvgRating" class="stat-val">—</strong>
+            <span class="stat-sub">1★ to 5★ app store scale</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Primary Fee Friction</span>
+            <strong id="statFeeMentions" class="stat-val">—</strong>
+            <span id="statFeeTitle" class="stat-sub">—</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Negative Share (≤2★)</span>
+            <strong id="statNegShare" class="stat-val">—</strong>
+            <span id="statNegCount" class="stat-sub">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Projected Business Impact -->
+      <section class="section-block">
+        <div class="section-header">
+          <h3>Projected Business Impact</h3>
+          <span id="synthesisModeTag" class="muted-hint">—</span>
+        </div>
+        <div id="kpiImpactGrid" class="grid-4"></div>
+      </section>
+
+      <!-- Trends & Breakdowns -->
+      <section class="section-block">
+        <div class="section-header">
+          <h3>Trends &amp; Breakdowns</h3>
+          <span class="muted-hint">Weekly velocity, feedback drivers, rating distribution, and charge mix</span>
+        </div>
+        <div class="grid-2">
+          <div class="card chart-card">
+            <h4>Weekly Review Volume &amp; Average Rating</h4>
+            <div class="chart-wrap"><canvas id="weeklyTrendChart"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <h4>Feedback Volume by Theme</h4>
+            <div class="chart-wrap"><canvas id="themeClusterChart"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <h4>Rating Distribution</h4>
+            <div class="chart-wrap"><canvas id="ratingDistChart"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <h4>Fee &amp; Charge Confusion Drivers</h4>
+            <div class="chart-wrap"><canvas id="feeBreakdownChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wins & Issues -->
+      <section class="section-block">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header compact">
+              <h3>What’s Working This Week</h3>
+              <span class="badge badge-green">Wins</span>
+            </div>
+            <div id="winsList" class="stack-list"></div>
+          </div>
+          <div class="card">
+            <div class="section-header compact">
+              <h3>Top Friction Points</h3>
+              <span class="badge badge-red">Issues</span>
+            </div>
+            <div id="issuesList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Internal Product Brief & Support Knowledge Snippet -->
+      <section class="section-block">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header compact">
+              <h3>Internal Product Brief</h3>
+              <span id="pulseWordBadge" class="muted-hint">—</span>
+            </div>
+            <div id="pulseContent" class="prose-box"></div>
+          </div>
+          <div class="card">
+            <div class="section-header compact">
+              <h3>Support Knowledge Snippet</h3>
+              <div class="inline-actions">
+                <span id="explainerBadge" class="muted-hint">—</span>
+                <button id="copySnippetBtn" class="btn btn-secondary btn-xs" type="button">Copy Snippet</button>
+              </div>
+            </div>
+            <div id="explainerContent" class="prose-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Action Roadmap & QA Checks -->
+      <section class="section-block">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header compact">
+              <h3>Recommended Product Actions</h3>
+              <span class="muted-hint">Prioritized by impact</span>
+            </div>
+            <table class="clean-table">
+              <thead>
+                <tr><th>Initiative</th><th>Owner</th><th>Impact</th><th>Effort</th></tr>
+              </thead>
+              <tbody id="actionMatrixBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="section-header compact">
+              <h3>Quality &amp; Compliance Checks</h3>
+              <span id="verifierConfBadge" class="badge badge-soft">—</span>
+            </div>
+            <p id="verifierReasoning" class="muted-hint"></p>
+            <div id="verifierChecksList" class="checks-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Customer Feedback Explorer -->
+      <section class="section-block">
+        <div class="card">
+          <div class="section-header">
+            <h3>Customer Feedback Explorer</h3>
+            <div class="filter-bar">
+              <input type="text" id="reviewSearchInput" class="input-ctrl" placeholder="Filter by keyword..." />
+              <select id="reviewThemeFilter" class="input-ctrl">
+                <option value="all">All Themes</option>
+              </select>
+              <select id="reviewRatingFilter" class="input-ctrl">
+                <option value="all">All Ratings</option>
+                <option value="1">1★</option>
+                <option value="2">2★</option>
+                <option value="3">3★</option>
+                <option value="4">4★</option>
+                <option value="5">5★</option>
+              </select>
+              <label class="toggle-pill">
+                <input type="checkbox" id="feeOnlyFilter" />
+                <span>Fee Mentions</span>
+              </label>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="clean-table">
+              <thead>
+                <tr><th>Date</th><th>Rating</th><th>Category</th><th>Customer Review</th></tr>
+              </thead>
+              <tbody id="reviewsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Distribution & Email Dispatch -->
+      <section class="section-block">
+        <div class="card email-dispatch-card">
+          <div class="section-header">
+            <div>
+              <h3>Distribution &amp; Email Dispatch</h3>
+              <p class="muted-hint">Synced to internal notes and staged as an email draft. Send directly to stakeholders below.</p>
+            </div>
+            <div class="mcp-badges">
+              <span id="mcpDocBadge" class="badge badge-soft">Notes Log: —</span>
+              <span id="mcpDraftBadge" class="badge badge-soft">Draft: —</span>
+            </div>
+          </div>
+
+          <div class="grid-email">
+            <div class="email-controls-col">
+              <div class="mailing-header">
+                <label class="field-label" for="recipientInput">Recipients</label>
+                <span id="recipientCapBadge" class="badge badge-green">0 / 3 recipients</span>
+              </div>
+              <div id="recipientChips" class="chips-box"></div>
+              <div class="add-recipient-row">
+                <input
+                  type="email"
+                  id="recipientInput"
+                  class="input-ctrl flex-1"
+                  placeholder="name@company.com"
+                />
+                <button id="addRecipientBtn" class="btn btn-secondary" type="button">Add</button>
+              </div>
+              <p id="mailingRuleMsg" class="rule-hint">Limited to 3 recipients per dispatch.</p>
+
+              <label class="field-label" for="emailSubjectInput">Subject</label>
+              <input type="text" id="emailSubjectInput" class="input-ctrl full-width" />
+
+              <div class="send-actions">
+                <button id="sendResendBtn" class="btn btn-primary full-width" type="button">
+                  Send Weekly Brief
+                </button>
+                <div id="sendStatusBox" class="send-status hidden"></div>
+              </div>
+            </div>
+
+            <div class="email-preview-col">
+              <div class="preview-tabs">
+                <button class="tab-btn active" data-tab="html" type="button">Preview</button>
+                <button class="tab-btn" data-tab="raw" type="button">Edit Text</button>
+              </div>
+              <iframe id="emailHtmlFrame" class="email-iframe" title="Email Preview"></iframe>
+              <textarea id="emailBodyTextarea" class="email-textarea hidden"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

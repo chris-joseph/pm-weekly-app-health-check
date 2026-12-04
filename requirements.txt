@@ -1,0 +1,12 @@
+fastapi>=0.115.0
+google-play-scraper>=1.2.7
+langgraph>=1.2.0
+langgraph-checkpoint-sqlite>=3.1.0
+mcp>=2.3.0
+pydantic>=2.10.0
+pytest>=8.0.0
+python-dotenv>=1.0.0
+python-multipart>=0.0.9
+requests>=2.31.0
+scikit-learn>=1.4.0
+uvicorn[standard]>=0.30.0

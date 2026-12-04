@@ -1,0 +1,192 @@
+{
+  "dataset_path": "/home/chris/Project/groww_feedback_pulse/data/groww_reviews_8_12_weeks.csv",
+  "total_reviews": 3044,
+  "date_range_start": "2026-09-16",
+  "date_range_end": "2026-12-03",
+  "mode": "llm+deterministic (deepseek:deepseek-chat)",
+  "themes": [
+    {
+      "theme_id": "positive_ux_advocacy",
+      "name": "Clean UI & Beginner Investing Experience",
+      "description": "Reviewers praise Groww's clean interface and simple SIP/investing flows as easy for beginners, driving a 4.74 average rating across 1,783 reviews.",
+      "review_count": 1783,
+      "share_pct": 58.6,
+      "avg_rating": 4.74,
+      "negative_count": 57,
+      "top_keywords": [
+        "easy",
+        "nice",
+        "trading",
+        "good app",
+        "best app"
+      ]
+    },
+    {
+      "theme_id": "app_reliability_execution",
+      "name": "App Reliability, Glitches & Order Execution",
+      "description": "Users report app lag, freezing, login/OTP errors, chart issues, and delayed order execution, with 350 of 530 reviews negative and a 2.12 average rating.",
+      "review_count": 530,
+      "share_pct": 17.4,
+      "avg_rating": 2.12,
+      "negative_count": 350,
+      "top_keywords": [
+        "chart",
+        "update",
+        "option",
+        "working",
+        "trading"
+      ]
+    },
+    {
+      "theme_id": "support_trust",
+      "name": "Customer Support & Platform Trust",
+      "description": "Users express frustration over slow customer care, automated chatbot replies, unresolved tickets, and safety/trust concerns, yielding a 1.52 average rating with 236 of 276 reviews negative.",
+      "review_count": 276,
+      "share_pct": 9.1,
+      "avg_rating": 1.52,
+      "negative_count": 236,
+      "top_keywords": [
+        "support",
+        "customer",
+        "service",
+        "worst",
+        "bad"
+      ]
+    },
+    {
+      "theme_id": "fees_brokerage_charges",
+      "name": "Fees, Brokerage & Unexpected Charges",
+      "description": "Confusion or dissatisfaction around brokerage levels, DP/CDSL charges, AMC expectations, and post-trade deductions.",
+      "review_count": 241,
+      "share_pct": 7.9,
+      "avg_rating": 2.29,
+      "negative_count": 154,
+      "top_keywords": [
+        "charges",
+        "hai",
+        "brokerage",
+        "high",
+        "charge"
+      ]
+    },
+    {
+      "theme_id": "payments_mf_ops",
+      "name": "Transfers, Withdrawals, Mandates & MF Operations",
+      "description": "Issues or feature requests around deposits, withdrawals, UPI/autopay mandates, KYC, SIPs, and mutual fund SOA/Demat/NAV display.",
+      "review_count": 214,
+      "share_pct": 7.0,
+      "avg_rating": 2.05,
+      "negative_count": 149,
+      "top_keywords": [
+        "money",
+        "account",
+        "time",
+        "fund",
+        "bank"
+      ]
+    }
+  ],
+  "top_3_themes": [
+    {
+      "theme_id": "positive_ux_advocacy",
+      "name": "Clean UI & Beginner Investing Experience",
+      "description": "Reviewers praise Groww's clean interface and simple SIP/investing flows as easy for beginners, driving a 4.74 average rating across 1,783 reviews.",
+      "review_count": 1783,
+      "share_pct": 58.6,
+      "avg_rating": 4.74,
+      "negative_count": 57,
+      "top_keywords": [
+        "easy",
+        "nice",
+        "trading",
+        "good app",
+        "best app"
+      ]
+    },
+    {
+      "theme_id": "app_reliability_execution",
+      "name": "App Reliability, Glitches & Order Execution",
+      "description": "Users report app lag, freezing, login/OTP errors, chart issues, and delayed order execution, with 350 of 530 reviews negative and a 2.12 average rating.",
+      "review_count": 530,
+      "share_pct": 17.4,
+      "avg_rating": 2.12,
+      "negative_count": 350,
+      "top_keywords": [
+        "chart",
+        "update",
+        "option",
+        "working",
+        "trading"
+      ]
+    },
+    {
+      "theme_id": "support_trust",
+      "name": "Customer Support & Platform Trust",
+      "description": "Users express frustration over slow customer care, automated chatbot replies, unresolved tickets, and safety/trust concerns, yielding a 1.52 average rating with 236 of 276 reviews negative.",
+      "review_count": 276,
+      "share_pct": 9.1,
+      "avg_rating": 1.52,
+      "negative_count": 236,
+      "top_keywords": [
+        "support",
+        "customer",
+        "service",
+        "worst",
+        "bad"
+      ]
+    }
+  ],
+  "extracted_quotes": [
+    {
+      "review_id": "5fc24cb2-173b-4984-afd5-797a8aaee3f1",
+      "date": "2026-11-05 09:09:08",
+      "rating": 1,
+      "theme": "Customer Support & Platform Trust",
+      "quote": "One of the worst trading platforms! Groww charges MTF interest yet keeps sending confusing square-off warnings despite sufficient funds. Poor communication, zero transparency, and unreliable customer support. The AI agent says one thing, while the live agent says something completely different. Extremely frustrating and disappointing customer service!"
+    },
+    {
+      "review_id": "142223c3-d18d-443a-8d6a-a8e5caed6726",
+      "date": "2026-10-28 10:13:40",
+      "rating": 1,
+      "theme": "App Reliability, Glitches & Order Execution",
+      "quote": "Worst app. while selling Jio shares, it took 7 mins to load tpin option with superfast internet connection. My friend used Kotak Neo and he got the best price within seconds. Don't apply your charges on the transaction"
+    },
+    {
+      "review_id": "e9b93ee7-7185-425d-bdb7-cd5c5628a8a6",
+      "date": "2026-11-24 08:42:18",
+      "rating": 4,
+      "theme": "Clean UI & Beginner Investing Experience",
+      "quote": "so far so good with the latest update(portfolio performance and analysis etc). I would like to add a cherry on top of this. Which would be a Calender with all the market holidays for at least 5years? Investors can plan their investments way better with more information about things that effect their portfolio. ThankYou."
+    }
+  ],
+  "identified_fee_issue": {
+    "issue_title": "Unexpected DP and Post-Trade Charges vs. 'Free' Expectations",
+    "fee_category": "dp_and_hidden_post_trade_charges",
+    "summary": "Users expect near-zero costs from Groww's 'Zero AMC' and 'Zero Commission Mutual Funds' positioning, then are surprised by DP/CDSL sell charges, exchange transaction charges, and statutory taxes appearing on contract notes or wallet balances. One reviewer notes brokerage is higher than Zerodha and questions why Groww DP charges apply when CDSL already exists, while another says brokerage is disclosed but DP, CDSL DP, and exchange transaction charges are never explained upfront.",
+    "mention_count": 31,
+    "negative_mention_count": 27,
+    "supporting_quotes": [
+      {
+        "review_id": "15525e21-69c1-4d8b-94d1-de1eeba785f7",
+        "date": "2026-09-16 11:01:25",
+        "rating": 1,
+        "theme": "Fees, Brokerage & Unexpected Charges",
+        "quote": "ये लोग brokrege charge कितना काट ना है वो तो बताएगै लेकिन, DP charge ,CDSL DP charge, exchange ट्रांजेक्शन चार्ज कितना कटना है, वो कभी नही बताया जायेगा ।"
+      },
+      {
+        "review_id": "2557ddbe-6e6a-464d-9ab7-e1f98f68d58a",
+        "date": "2026-12-02 08:32:21",
+        "rating": 4,
+        "theme": "Fees, Brokerage & Unexpected Charges",
+        "quote": "Everything is okay and user friendly but brokerage and pricing is on higher side compared to Zerodha. I don't understand what's that groww DP charges, when there is CDSL."
+      },
+      {
+        "review_id": "2464140e-4e20-4ddb-8328-4bf7f45eb063",
+        "date": "2026-11-12 02:04:04",
+        "rating": 1,
+        "theme": "Fees, Brokerage & Unexpected Charges",
+        "quote": "Worst app ever built, it has so many glitches that if you are a beginner, you'll be super scared, it sometimes will show you negative balance for the stocks you bought with your own money without using any margin. And when you reach out to customer support you will never get someone to genuinely solve your issue."
+      }
+    ]
+  }
+}

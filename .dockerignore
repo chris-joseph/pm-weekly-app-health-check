@@ -1,0 +1,10 @@
+venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/checkpoints.sqlite*
+deliverables/mcp_approval_audit.jsonl
+deliverables/notes_doc_entries.json
+deliverables/email_drafts.json
