@@ -14,6 +14,9 @@ const els = {
   stepper: document.getElementById("pipelineStepper"),
   llmKeyBadge: document.getElementById("llmKeyBadge"),
   resendKeyBadge: document.getElementById("resendKeyBadge"),
+  rateLimitBadge: document.getElementById("rateLimitBadge"),
+  rateLimitBanner: document.getElementById("rateLimitBanner"),
+  rateLimitText: document.getElementById("rateLimitText"),
   runStatusBadge: document.getElementById("runStatusBadge"),
   threadMeta: document.getElementById("threadMeta"),
   loadingBanner: document.getElementById("loadingBanner"),
@@ -417,6 +420,34 @@ function renderDashboard(data) {
   renderRecipients();
 }
 
+function updateRateLimitBadge(rl) {
+  if (!rl) return;
+  els.rateLimitBadge.textContent = `Quota: ${rl.remaining}/${rl.limit} left (15m)`;
+  els.rateLimitBadge.className = "badge " + (rl.remaining > 0 ? "badge-soft" : "badge-warn");
+  if (rl.remaining === 0 && rl.retry_after_seconds > 0) {
+    const mins = Math.floor(rl.retry_after_seconds / 60);
+    const secs = rl.retry_after_seconds % 60;
+    const waitStr = mins ? `${mins}m ${secs}s` : `${secs}s`;
+    els.rateLimitText.textContent = `Refresh limit reached (${rl.limit}/${rl.limit} per 15 mins). Next refresh available in ${waitStr}.`;
+    els.rateLimitBanner.classList.remove("hidden");
+  } else {
+    els.rateLimitBanner.classList.add("hidden");
+  }
+}
+
+async function loadLatestCachedRun() {
+  try {
+    const resp = await fetch("/api/runs/latest");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    setStepperState(5, true);
+    renderDashboard(data);
+    if (data.rate_limit) updateRateLimitBadge(data.rate_limit);
+  } catch {
+    // No cached run available
+  }
+}
+
 async function startNewRun() {
   els.newRunBtn.disabled = true;
   els.loadingBanner.classList.remove("hidden");
@@ -445,11 +476,23 @@ async function startNewRun() {
       }),
     });
     const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || "Pipeline run failed");
+    if (resp.status === 429) {
+      clearInterval(timer);
+      const detail = data.detail || {};
+      updateRateLimitBadge(detail.rate_limit);
+      els.rateLimitText.textContent = detail.message || "Rate limit reached (max 3 refreshes per 15 mins).";
+      els.rateLimitBanner.classList.remove("hidden");
+      els.runStatusBadge.textContent = "Rate Limited";
+      els.runStatusBadge.className = "badge badge-warn";
+      await loadLatestCachedRun();
+      return;
+    }
+    if (!resp.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Pipeline run failed");
 
     clearInterval(timer);
     setStepperState(5, true);
     renderDashboard(data);
+    if (data.rate_limit) updateRateLimitBadge(data.rate_limit);
   } catch (err) {
     clearInterval(timer);
     els.runStatusBadge.textContent = "Run Error";
@@ -473,9 +516,17 @@ async function handleCsvUpload(file) {
   try {
     const resp = await fetch("/api/runs/upload", { method: "POST", body: formData });
     const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || "Upload failed");
+    if (resp.status === 429) {
+      const detail = data.detail || {};
+      updateRateLimitBadge(detail.rate_limit);
+      els.rateLimitText.textContent = detail.message || "Rate limit reached (max 3 refreshes per 15 mins).";
+      els.rateLimitBanner.classList.remove("hidden");
+      return;
+    }
+    if (!resp.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Upload failed");
     setStepperState(5, true);
     renderDashboard(data);
+    if (data.rate_limit) updateRateLimitBadge(data.rate_limit);
   } catch (err) {
     alert(err.message);
   } finally {
@@ -587,6 +638,10 @@ async function loadApiKeyStatus() {
     } else {
       els.resendKeyBadge.textContent = "Resend: Key Missing";
       els.resendKeyBadge.className = "badge badge-soft";
+    }
+
+    if (h.rate_limit) {
+      updateRateLimitBadge(h.rate_limit);
     }
 
     // Annotate provider dropdown options with key availability

@@ -12,6 +12,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 import mcp_server.server as mcp_srv
+import server as server_mod
 from server import app as fastapi_app
 from src.dashboard_synthesizer import synthesize_dashboard
 from src.generators import (
@@ -24,6 +25,7 @@ from src.graph import get_workflow_state, run_verified_workflow
 from src.intelligence import analyze_reviews
 from src.mailer import render_email_html, send_email_via_resend
 from src.mcp_client import execute_approved_mcp_actions
+from src.rate_limiter import SlidingWindowRateLimiter
 from src.validators import (
     MAX_EMAIL_RECIPIENTS,
     parse_mailing_list,
@@ -125,10 +127,38 @@ def test_verifier_agent_blocks_over_3_recipients(tmp_path: Path, monkeypatch: py
     assert get_workflow_state(tid, db_path=db_path) is not None
 
 
+def test_rate_limiter_sliding_window_max_3_per_15_mins(tmp_path: Path) -> None:
+    limiter = SlidingWindowRateLimiter(db_path=tmp_path / "rl.sqlite", max_requests=3, window_seconds=900)
+    t0 = 1_700_000_000.0
+
+    for i in range(3):
+        st = limiter.consume("10.0.0.1", thread_id=f"run-{i}", now=t0 + i * 10)
+        assert st.allowed is True
+        assert st.remaining == 2 - i
+
+    blocked = limiter.consume("10.0.0.1", now=t0 + 30)
+    assert blocked.allowed is False
+    assert blocked.remaining == 0
+    assert blocked.retry_after_seconds == 870
+
+    # Different client key has independent quota
+    other = limiter.consume("10.0.0.2", now=t0 + 30)
+    assert other.allowed is True
+
+    # After 15 minutes + 1s from oldest event, slot frees up
+    refreshed = limiter.consume("10.0.0.1", now=t0 + 901)
+    assert refreshed.allowed is True
+
+
 def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("src.graph.DEFAULT_DB_PATH", tmp_path / "checkpoints.sqlite")
     monkeypatch.setattr("src.graph.DELIVERABLES_DIR", tmp_path / "deliv")
     monkeypatch.setattr("src.mcp_client.AUDIT_LOG_PATH", tmp_path / "audit.jsonl")
+    monkeypatch.setattr(
+        server_mod,
+        "rate_limiter",
+        SlidingWindowRateLimiter(db_path=tmp_path / "rl.sqlite", max_requests=3, window_seconds=900),
+    )
     monkeypatch.setattr(
         "src.mcp_client._call_mcp_tools_async",
         lambda doc_p, email_p: _fake_async_mcp(doc_p, email_p),
@@ -141,16 +171,34 @@ def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest
     assert isinstance(health["configured_llm_providers"], dict)
     assert "openrouter" in health["configured_llm_providers"]
     assert "groq" in health["configured_llm_providers"]
+    assert health["rate_limit"]["limit"] == 3
+    assert health["rate_limit"]["remaining"] == 3
 
-    start_res = client.post(
+    for expected_rem in (2, 1, 0):
+        start_res = client.post(
+            "/api/runs/start",
+            json={"dataset": "sample", "provider": "none", "recipients": ["pm@x.com", "sup@x.com"]},
+        )
+        assert start_res.status_code == 200
+        body = start_res.json()
+        assert body["status"] == "completed"
+        assert body["rate_limit"]["remaining"] == expected_rem
+        assert body["dashboard"]["kpi_impacts"]
+        assert "<html" in body["email_html"].lower()
+
+    # 4th refresh within 15 mins must be rejected with 429 + Retry-After
+    limited = client.post(
         "/api/runs/start",
-        json={"dataset": "sample", "provider": "none", "recipients": ["pm@x.com", "sup@x.com"]},
+        json={"dataset": "sample", "provider": "none", "recipients": ["pm@x.com"]},
     )
-    assert start_res.status_code == 200
-    body = start_res.json()
-    assert body["status"] == "completed"
-    assert body["dashboard"]["kpi_impacts"]
-    assert "<html" in body["email_html"].lower()
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) > 0
+    assert limited.json()["detail"]["latest_thread_id"] is not None
+
+    # /api/runs/latest still serves the most recent cached run
+    latest_res = client.get("/api/runs/latest")
+    assert latest_res.status_code == 200
+    assert latest_res.json()["status"] == "completed"
 
     # Over 3 recipients rejected at API layer with 422
     bad_send = client.post(

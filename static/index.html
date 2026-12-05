@@ -60,10 +60,16 @@
       <div class="run-meta">
         <span id="llmKeyBadge" class="badge badge-soft" title="Active LLM API key detected">LLM Key: Checking...</span>
         <span id="resendKeyBadge" class="badge badge-soft" title="Resend email API key status">Resend: —</span>
+        <span id="rateLimitBadge" class="badge badge-soft" title="Pipeline refresh quota (max 3 per 15 mins)">Quota: —</span>
         <span id="runStatusBadge" class="badge badge-neutral">Refreshing...</span>
         <span id="threadMeta" class="mono-meta">run: —</span>
       </div>
     </section>
+
+    <!-- Rate Limit Notice Banner -->
+    <div id="rateLimitBanner" class="loading-banner hidden" style="border-color:#fde68a;background:#fffbeb;color:#92400e;">
+      <span id="rateLimitText">Rate limit reached.</span>
+    </div>
 
     <!-- Loading Banner -->
     <div id="loadingBanner" class="loading-banner hidden">
