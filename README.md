@@ -39,7 +39,7 @@ Analyzing **3,044 real Google Play Store reviews** (`com.nextbillion.groww`, `20
 2. **Cluster & Synthesize:** Groups reviews into ≤5 themes, selects 3 CSV-verified verbatim quotes, detects the top fee confusion, and projects potential KPI impact (Rating Recovery, Ticket Deflection, Flow Conversion, FCR).
 3. **Verify Before Sharing (Quality & Compliance Gate):** An autonomous Verifier Agent ([`src/verifier_agent.py`](src/verifier_agent.py)) audits word limits, official source links, quote accuracy, neutral tone, and the mailing list before allowing any external write.
 4. **Sync & Stage Communication:** Records the pulse to the Notes Log and stages an unsent email draft via MCP ([`mcp_server/server.py`](mcp_server/server.py), gated by [`src/mcp_client.py`](src/mcp_client.py)). Stakeholders can send the brief directly via **Resend** ([`src/mailer.py`](src/mailer.py), hard-capped at **max 3 recipients per send**).
-5. **Refresh Protection:** Pipeline refreshes (`POST /api/runs/start` and `/api/runs/upload`) are rate-limited to **max 3 runs per 15 minutes** ([`src/rate_limiter.py`](src/rate_limiter.py)), automatically falling back to the latest cached run if exceeded.
+5. **Rate Limits & Guardrails:** Pipeline refreshes (`POST /api/runs/start` and `/api/runs/upload`) are rate-limited to **max 3 runs per 15 minutes** (falling back to the latest cached run), and email sends (`POST /api/send-email`) are rate-limited to **max 5 send requests per 30 minutes** ([`src/rate_limiter.py`](src/rate_limiter.py)).
 
 ---
 

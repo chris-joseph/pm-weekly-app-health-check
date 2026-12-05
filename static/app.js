@@ -17,6 +17,7 @@ const els = {
   rateLimitBadge: document.getElementById("rateLimitBadge"),
   rateLimitBanner: document.getElementById("rateLimitBanner"),
   rateLimitText: document.getElementById("rateLimitText"),
+  emailQuotaBadge: document.getElementById("emailQuotaBadge"),
   runStatusBadge: document.getElementById("runStatusBadge"),
   threadMeta: document.getElementById("threadMeta"),
   loadingBanner: document.getElementById("loadingBanner"),
@@ -535,6 +536,12 @@ async function handleCsvUpload(file) {
   }
 }
 
+function updateEmailQuotaBadge(rl) {
+  if (!rl || !els.emailQuotaBadge) return;
+  els.emailQuotaBadge.textContent = `Send Quota: ${rl.remaining}/${rl.limit} left (30m)`;
+  els.emailQuotaBadge.className = "badge " + (rl.remaining > 0 ? "badge-soft" : "badge-warn");
+}
+
 async function sendEmailViaResend() {
   if (recipients.length === 0 || recipients.length > MAX_RECIPIENTS) {
     els.sendStatusBox.textContent = `Provide between 1 and ${MAX_RECIPIENTS} valid recipient emails.`;
@@ -558,8 +565,16 @@ async function sendEmailViaResend() {
       }),
     });
     const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || "Failed to send email");
+    if (resp.status === 429) {
+      const detail = data.detail || {};
+      updateEmailQuotaBadge(detail.rate_limit);
+      throw new Error(detail.message || "Email send rate limit reached (max 5 per 30 mins).");
+    }
+    if (!resp.ok) {
+      throw new Error(typeof data.detail === "string" ? data.detail : "Failed to send email");
+    }
 
+    if (data.email_rate_limit) updateEmailQuotaBadge(data.email_rate_limit);
     els.sendStatusBox.textContent = `Dispatched (${data.email_id || "ok"}) to ${data.recipients.join(", ")}`;
     els.sendStatusBox.className = "send-status ok";
     els.sendStatusBox.classList.remove("hidden");
@@ -642,6 +657,9 @@ async function loadApiKeyStatus() {
 
     if (h.rate_limit) {
       updateRateLimitBadge(h.rate_limit);
+    }
+    if (h.email_rate_limit) {
+      updateEmailQuotaBadge(h.email_rate_limit);
     }
 
     // Annotate provider dropdown options with key availability

@@ -160,6 +160,11 @@ def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest
         SlidingWindowRateLimiter(db_path=tmp_path / "rl.sqlite", max_requests=3, window_seconds=900),
     )
     monkeypatch.setattr(
+        server_mod,
+        "email_rate_limiter",
+        SlidingWindowRateLimiter(db_path=tmp_path / "email_rl.sqlite", max_requests=5, window_seconds=1800),
+    )
+    monkeypatch.setattr(
         "src.mcp_client._call_mcp_tools_async",
         lambda doc_p, email_p: _fake_async_mcp(doc_p, email_p),
     )
@@ -173,6 +178,8 @@ def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest
     assert "groq" in health["configured_llm_providers"]
     assert health["rate_limit"]["limit"] == 3
     assert health["rate_limit"]["remaining"] == 3
+    assert health["email_rate_limit"]["limit"] == 5
+    assert health["email_rate_limit"]["remaining"] == 5
 
     for expected_rem in (2, 1, 0):
         start_res = client.post(
@@ -200,7 +207,7 @@ def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest
     assert latest_res.status_code == 200
     assert latest_res.json()["status"] == "completed"
 
-    # Over 3 recipients rejected at API layer with 422
+    # Over 3 recipients rejected at API layer with 422 (and must NOT consume email quota)
     bad_send = client.post(
         "/api/send-email",
         json={
@@ -210,6 +217,31 @@ def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest
         },
     )
     assert bad_send.status_code == 422
+
+    # Mock Resend send and verify 5 sends allowed, 6th blocked with 429 + Retry-After
+    monkeypatch.setattr(
+        server_mod,
+        "send_email_via_resend",
+        lambda recipients, subject, text_body, html_body=None: {
+            "status": "sent",
+            "email_id": "re_ok",
+            "recipients": recipients,
+        },
+    )
+    for expected_email_rem in (4, 3, 2, 1, 0):
+        ok_send = client.post(
+            "/api/send-email",
+            json={"recipients": ["pm@x.com"], "subject": "Subj", "text_body": "Body"},
+        )
+        assert ok_send.status_code == 200
+        assert ok_send.json()["email_rate_limit"]["remaining"] == expected_email_rem
+
+    sixth_send = client.post(
+        "/api/send-email",
+        json={"recipients": ["pm@x.com"], "subject": "Subj", "text_body": "Body"},
+    )
+    assert sixth_send.status_code == 429
+    assert int(sixth_send.headers["Retry-After"]) > 0
 
 
 async def _fake_async_mcp(doc_p, email_p):

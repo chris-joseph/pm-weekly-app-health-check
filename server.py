@@ -17,7 +17,13 @@ from pydantic import BaseModel, Field
 from src.graph import get_workflow_state, run_verified_workflow
 from src.llm_client import get_configured_providers, resolve_llm_config
 from src.mailer import render_email_html, send_email_via_resend
-from src.rate_limiter import RateLimitStatus, SlidingWindowRateLimiter
+from src.rate_limiter import (
+    DEFAULT_EMAIL_RATE_LIMIT_DB,
+    EMAIL_WINDOW_SECONDS,
+    MAX_EMAIL_SENDS_PER_WINDOW,
+    RateLimitStatus,
+    SlidingWindowRateLimiter,
+)
 from src.validators import MAX_EMAIL_RECIPIENTS, parse_mailing_list, validate_mailing_list
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -26,6 +32,11 @@ FULL_CSV = PROJECT_ROOT / "data" / "groww_reviews_8_12_weeks.csv"
 SAMPLE_CSV = PROJECT_ROOT / "data" / "reviews_sample.csv"
 
 rate_limiter = SlidingWindowRateLimiter()
+email_rate_limiter = SlidingWindowRateLimiter(
+    db_path=DEFAULT_EMAIL_RATE_LIMIT_DB,
+    max_requests=MAX_EMAIL_SENDS_PER_WINDOW,
+    window_seconds=EMAIL_WINDOW_SECONDS,
+)
 
 app = FastAPI(
     title="Groww Product Pulse & Agent-Verified MCP Dashboard",
@@ -67,23 +78,31 @@ def _extract_client_key(request: Request) -> str:
     return "default"
 
 
-def _enforce_refresh_rate_limit(request: Request) -> tuple[str, RateLimitStatus]:
+def _enforce_rate_limit(
+    limiter: SlidingWindowRateLimiter,
+    request: Request,
+    action_label: str,
+    window_label: str,
+    include_latest_thread: bool = False,
+) -> tuple[str, RateLimitStatus]:
     client_key = _extract_client_key(request)
-    status = rate_limiter.consume(client_key)
+    status = limiter.consume(client_key)
     if not status.allowed:
         mins, secs = divmod(status.retry_after_seconds, 60)
         wait_str = f"{mins}m {secs}s" if mins else f"{secs}s"
+        detail: dict[str, Any] = {
+            "message": (
+                f"Rate limit reached: max {status.limit} {action_label} per {window_label}. "
+                f"Try again in {wait_str}."
+            ),
+            "retry_after_seconds": status.retry_after_seconds,
+            "rate_limit": asdict(status),
+        }
+        if include_latest_thread:
+            detail["latest_thread_id"] = limiter.latest_thread_id()
         raise HTTPException(
             status_code=429,
-            detail={
-                "message": (
-                    f"Rate limit reached: max {status.limit} refreshes per 15 minutes. "
-                    f"Try again in {wait_str}."
-                ),
-                "retry_after_seconds": status.retry_after_seconds,
-                "rate_limit": asdict(status),
-                "latest_thread_id": rate_limiter.latest_thread_id(),
-            },
+            detail=detail,
             headers={"Retry-After": str(status.retry_after_seconds)},
         )
     return client_key, status
@@ -99,8 +118,10 @@ def serve_dashboard() -> FileResponse:
 
 @app.get("/api/health")
 def healthcheck(request: Request) -> dict[str, Any]:
+    client_key = _extract_client_key(request)
     llm_cfg = resolve_llm_config()
-    rl_status = rate_limiter.peek(_extract_client_key(request))
+    rl_status = rate_limiter.peek(client_key)
+    email_rl_status = email_rate_limiter.peek(client_key)
     return {
         "status": "ok",
         "llm_active": llm_cfg is not None,
@@ -114,13 +135,16 @@ def healthcheck(request: Request) -> dict[str, Any]:
         "gmail_configured": bool(os.getenv("GMAIL_ACCESS_TOKEN", "").strip()),
         "max_email_recipients": MAX_EMAIL_RECIPIENTS,
         "rate_limit": asdict(rl_status),
+        "email_rate_limit": asdict(email_rl_status),
         "latest_thread_id": rate_limiter.latest_thread_id(),
     }
 
 
 @app.post("/api/runs/start")
 def api_start_run(req: StartRunRequest, request: Request) -> dict[str, Any]:
-    client_key, rl_status = _enforce_refresh_rate_limit(request)
+    client_key, rl_status = _enforce_rate_limit(
+        rate_limiter, request, "refreshes", "15 minutes", include_latest_thread=True
+    )
     csv_path = SAMPLE_CSV if req.dataset == "sample" else FULL_CSV
     provider_arg = None if req.provider == "auto" else req.provider
     recipients = req.recipients or ["product-team@groww-pulse.local", "support-ops@groww-pulse.local"]
@@ -146,7 +170,9 @@ async def api_upload_and_run(
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Please upload a valid .csv file.")
 
-    client_key, rl_status = _enforce_refresh_rate_limit(request)
+    client_key, rl_status = _enforce_rate_limit(
+        rate_limiter, request, "refreshes", "15 minutes", include_latest_thread=True
+    )
     content = await file.read()
     tmp_csv = Path(tempfile.gettempdir()) / "groww_uploaded_reviews.csv"
     tmp_csv.write_bytes(content)
@@ -186,7 +212,7 @@ def api_get_run(thread_id: str) -> dict[str, Any]:
 
 
 @app.post("/api/send-email")
-def api_send_email(req: SendEmailRequest) -> JSONResponse:
+def api_send_email(req: SendEmailRequest, request: Request) -> JSONResponse:
     recipients = (
         req.recipients
         if req.recipients is not None
@@ -195,6 +221,10 @@ def api_send_email(req: SendEmailRequest) -> JSONResponse:
     errors = validate_mailing_list(recipients, max_recipients=MAX_EMAIL_RECIPIENTS)
     if errors:
         raise HTTPException(status_code=422, detail=" ".join(errors))
+
+    _, email_rl_status = _enforce_rate_limit(
+        email_rate_limiter, request, "email sends", "30 minutes", include_latest_thread=False
+    )
 
     html_body = render_email_html(
         subject=req.subject,
@@ -209,7 +239,10 @@ def api_send_email(req: SendEmailRequest) -> JSONResponse:
             text_body=req.text_body,
             html_body=html_body,
         )
-        return JSONResponse(status_code=200, content=res)
+        return JSONResponse(
+            status_code=200,
+            content={**res, "email_rate_limit": asdict(email_rl_status)},
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:

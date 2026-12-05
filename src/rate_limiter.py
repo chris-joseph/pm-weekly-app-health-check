@@ -10,9 +10,13 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RATE_LIMIT_DB = PROJECT_ROOT / "data" / "rate_limits.sqlite"
+DEFAULT_EMAIL_RATE_LIMIT_DB = PROJECT_ROOT / "data" / "email_rate_limits.sqlite"
 
 MAX_REFRESHES_PER_WINDOW = 3
 WINDOW_SECONDS = 15 * 60  # 15 minutes
+
+MAX_EMAIL_SENDS_PER_WINDOW = 5
+EMAIL_WINDOW_SECONDS = 30 * 60  # 30 minutes
 
 
 @dataclass
