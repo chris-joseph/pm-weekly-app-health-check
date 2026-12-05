@@ -68,11 +68,6 @@ Open **`http://localhost:8000`** — a fresh run executes on load, showing activ
 pytest -v
 ```
 
-### Deploy on Hostinger VPS (Coolify)
-- **Option A — Dockerfile:** Build Pack `Dockerfile`, Port `8000`, Healthcheck `/api/health`, persistent volumes at `/app/data` and `/app/deliverables`.
-- **Option B — Docker Compose:** Use [`docker-compose.yml`](docker-compose.yml) with named volumes (`pulse_data`, `pulse_deliverables`).
-- Set environment variables in Coolify: `OPENROUTER_API_KEY` or `GROQ_API_KEY` (or `DEEPSEEK_API_KEY`), `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and optional `NOTION_API_KEY` / `NOTION_PAGE_ID`.
-
 ---
 
 ## Deliverables Index
