@@ -155,6 +155,12 @@ def load_reviews_csv(csv_path: str | Path) -> list[dict[str, Any]]:
     return records
 
 
+POSITIVE_FEE_PRAISE_RE = re.compile(
+    r"\b(no|zero|without|ni|free)\s+(hidden|extra|amc|annual|maintenance|account\s+opening)?\s*(charge|charges|fee|fees|commission|brokerage|amc)\b",
+    re.I,
+)
+
+
 def _assign_themes_hybrid(records: list[dict[str, Any]]) -> list[str]:
     """Assign each review to one of <=5 themes using keyword scoring + TF-IDF centroid fallback."""
     texts = [r["review_text"] for r in records]
@@ -178,11 +184,11 @@ def _assign_themes_hybrid(records: list[dict[str, Any]]) -> list[str]:
                 assignments[idx] = max(pain_scores, key=pain_scores.get)  # type: ignore[arg-type]
                 continue
         else:
-            # For 4-5* reviews, keep fee/MF mentions if strongly specific, else positive UX
-            if scores.get("fees_brokerage_charges", 0) >= 2:
+            # For 4-5* reviews, keep fee mentions only if critical/comparative (not 'no hidden charges' praise)
+            if scores.get("fees_brokerage_charges", 0) >= 2 and not POSITIVE_FEE_PRAISE_RE.search(text):
                 assignments[idx] = "fees_brokerage_charges"
                 continue
-            if "positive_ux_advocacy" in scores:
+            if "positive_ux_advocacy" in scores or POSITIVE_FEE_PRAISE_RE.search(text):
                 assignments[idx] = "positive_ux_advocacy"
                 continue
             if scores:

@@ -140,6 +140,20 @@ class EmailDraftPayload(BaseModel):
     body: str
 
 
+class EvalMetric(BaseModel):
+    name: str
+    score: float
+    passed: bool
+    detail: str
+
+
+class EvalReport(BaseModel):
+    overall_score: float
+    passed: bool
+    evaluated_at_utc: str
+    metrics: list[EvalMetric] = Field(default_factory=list)
+
+
 class VerificationCheck(BaseModel):
     name: str
     passed: bool

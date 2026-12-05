@@ -386,18 +386,29 @@ function renderDashboard(data) {
     )
     .join("");
 
+  const evalRep = data.eval_report;
   const passedCount = (verifier.checks || []).filter((c) => c.passed).length;
-  document.getElementById("verifierConfBadge").textContent = `${passedCount}/${(verifier.checks || []).length} checks passed`;
+  const evalBadgeText = evalRep
+    ? ` · Eval Score: ${Math.round((evalRep.overall_score || 0) * 100)}%`
+    : "";
+  document.getElementById("verifierConfBadge").textContent = `${passedCount}/${(verifier.checks || []).length} checks${evalBadgeText}`;
   document.getElementById("verifierReasoning").textContent = verifier.reasoning;
-  document.getElementById("verifierChecksList").innerHTML = (verifier.checks || [])
-    .map(
-      (c) => `
+
+  const evalRowsHtml = (evalRep?.metrics || []).map(
+    (m) => `
+      <div class="check-row">
+        <span class="status-dot ${m.passed ? "pass" : "fail"}"></span>
+        <div><strong>[Eval · ${Math.round(m.score * 100)}%] ${escapeHtml(m.name)}</strong> — ${escapeHtml(m.detail)}</div>
+      </div>`
+  );
+  const checkRowsHtml = (verifier.checks || []).map(
+    (c) => `
       <div class="check-row">
         <span class="status-dot ${c.passed ? "pass" : "fail"}"></span>
         <div><strong>${escapeHtml(c.name)}</strong> — ${escapeHtml(c.detail)}</div>
       </div>`
-    )
-    .join("");
+  );
+  document.getElementById("verifierChecksList").innerHTML = [...evalRowsHtml, ...checkRowsHtml].join("");
 
   const currentTheme = els.reviewThemeFilter.value;
   els.reviewThemeFilter.innerHTML =

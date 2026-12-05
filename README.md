@@ -97,9 +97,10 @@ uvicorn server:app --host 0.0.0.0 --port 8000
 
 Open **`http://localhost:8000`** — a new run initializes automatically on load, displaying active API key indicators and remaining refresh/send quotas in the UI.
 
-### Tests
+### Tests & Evals
 ```bash
 pytest -v
+python -m src.run_evals   # Golden-set accuracy + adversarial hallucination/tone red-team evals
 ```
 
 ---
@@ -109,7 +110,7 @@ pytest -v
 | Artifact | Path |
 | :--- | :--- |
 | **Web Server & UI** | [`server.py`](server.py), [`static/index.html`](static/index.html), [`static/styles.css`](static/styles.css), [`static/app.js`](static/app.js) |
-| **Pipeline, Agents & Guardrails** | [`src/graph.py`](src/graph.py), [`src/intelligence.py`](src/intelligence.py), [`src/dashboard_synthesizer.py`](src/dashboard_synthesizer.py), [`src/verifier_agent.py`](src/verifier_agent.py), [`src/rate_limiter.py`](src/rate_limiter.py) |
+| **Pipeline, Agents, Evals & Guardrails** | [`src/graph.py`](src/graph.py), [`src/intelligence.py`](src/intelligence.py), [`src/dashboard_synthesizer.py`](src/dashboard_synthesizer.py), [`src/evals.py`](src/evals.py), [`src/run_evals.py`](src/run_evals.py), [`src/verifier_agent.py`](src/verifier_agent.py), [`src/rate_limiter.py`](src/rate_limiter.py) |
 | **MCP Server & Resend Mailer** | [`mcp_server/server.py`](mcp_server/server.py), [`src/mcp_client.py`](src/mcp_client.py), [`src/mailer.py`](src/mailer.py) |
 | **Weekly Product Pulse (≤250w)** | [`deliverables/weekly_product_pulse.md`](deliverables/weekly_product_pulse.md) |
 | **Fee Explainer (≤6 bullets)** | [`deliverables/fee_explainer.md`](deliverables/fee_explainer.md) |

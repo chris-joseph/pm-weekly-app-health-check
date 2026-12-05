@@ -1,6 +1,6 @@
 To: product-team@groww-pulse.local, support-ops@groww-pulse.local
-Subject: Weekly Product Pulse + Customer Clarification =?utf-8?b?4oCU?= DP
- Charges & Post-Trade Deductions Confuse Users Expecting Zero Fees
+Subject: Weekly Product Pulse + Customer Clarification =?utf-8?b?4oCU?=
+ Unexpected DP and Post-Trade Deductions vs. 'Free/Zero AMC' Expectations
 X-Draft-Status: DRAFT-ONLY-NOT-SENT
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: quoted-printable
@@ -13,13 +13,13 @@ pport fee clarification snippet.
 
 ---
 
-**Weekly Product Pulse (2026-12-04)** | 3049 reviews (2026-09-16 to 2026-12-0=
+**Weekly Product Pulse (2026-12-05)** | 3049 reviews (2026-09-16 to 2026-12-0=
 3)
 
 **Top Themes**
-- **Clean UI & Beginner Investing Experience**: 1788 (58.6%, avg 4.74=E2=98=
+- **Clean UI & Beginner Investing Experience**: 1793 (58.8%, avg 4.74=E2=98=
 =85)
-- **App Reliability, Glitches & Order Execution**: 524 (17.2%, avg 2.09=E2=98=
+- **App Reliability, Glitches & Order Execution**: 526 (17.3%, avg 2.09=E2=98=
 =85)
 - **Customer Support & Platform Trust**: 277 (9.1%, avg 1.53=E2=98=85)
 
@@ -28,37 +28,36 @@ pport fee clarification snippet.
 t yet keeps sending confusing square-off warnings despite sufficient..."
 - (1=E2=98=85) "Worst app. while selling Jio shares, it took 7 mins to load t=
 pin option with superfast internet connection..."
-- (4=E2=98=85) "so far so good with the latest update(portfolio performance a=
-nd analysis etc). I would like to add a..."
+- (5=E2=98=85) "Been using Groww for my mutual fund SIPs and stock investment=
+s, and the experience has been super smooth..."
 
 **Key Observation**
-While 58.6% praise UI simplicity, App Reliability, Glitches & Order Execution=
- (524 reviews, 2.09=E2=98=85) and DP Charges & Post-Trade Deductions Confuse =
-Users Expecting Zero Fees (26/30 negative fee mentions) drive frustration whe=
-n post-trade deductions appear after 'free' expectations.
+UX praise dominates (58.8%, 4.74 avg), but reliability (17.3%, 2.09) and supp=
+ort/trust (9.1%, 1.53) drag ratings; 26 negative mentions of unexpected DP/po=
+st-trade fees contradict 'free/zero AMC' messaging.
 
 **3 Product Actions**
-1. Show an itemized pre-order fee preview (DP, CDSL, GST, stamp duty) before =
-order/sell confirmation.
-2. Add an in-app contract note & fee glossary tooltip linking 'Zero AMC' vs. =
-statutory/DP charges.
-3. Improve AI-to-human support handoff and live order/T-PIN latency alerts du=
-ring peak market hours.
+1. Add pre-trade fee calculator showing DP, MTF interest, and post-trade dedu=
+ctions before order confirmation.
+2. Fix order execution latency and TPIN load delays; add real-time status and=
+ fallback retry.
+3. Replace chatbot-first support with faster live-agent escalation and unifie=
+d ticket tracking.
 
 ---
 
 ### Support Knowledge Snippet
 
-### Customer Fee Clarification: DP Charges & Post-Trade Deductions Confuse Us=
-ers Expecting Zero Fees
+### Customer Fee Clarification: Unexpected DP and Post-Trade Deductions vs. '=
+Free/Zero AMC' Expectations
 
 - Groww charges =E2=82=B90 account opening fee, =E2=82=B90 Demat Annual Maint=
 enance Charge (AMC), and =E2=82=B90 commission on Direct Mutual Funds, includ=
 ing Groww ELSS Tax Saver Fund.
-- DP charges apply only when selling delivery equity holdings (=E2=82=B90 on =
-buy): a depository fee of =E2=82=B93.50 (male) or =E2=82=B93.25 (female) plus=
- a Groww DP fee of =E2=82=B916.50, plus 18% GST, per sell transaction per ISI=
-N.
+- DP (Depository Participant) charges apply only when selling delivery equity=
+ holdings and are =E2=82=B90 on buy. Per sell transaction per ISIN, the depos=
+itory fee is =E2=82=B93.50 (male) or =E2=82=B93.25 (female) plus a Groww DP f=
+ee of =E2=82=B916.50, plus 18% GST.
 - Government and exchange levies are collected as per regulation on every exe=
 cuted order: STT (0.1% buy/sell on equity delivery; 0.025% sell on intraday),=
  Stamp Duty (0.015% equity buy; 0.005% mutual fund purchase), Exchange Transa=
@@ -67,11 +66,11 @@ ction Charges, SEBI Turnover Charge (0.0001%), and IPFT (0.0001%).
  charges, SEBI turnover fees, IPFT, DDPI (=E2=82=B9100 + GST), delayed paymen=
 t charges (0.05%/day), and API charges.
 - For Mutual Funds held in Demat form versus SOA, Restat-SOA/Redemption proce=
-ssing carries =E2=82=B920 + GST; for redemptions within an AMC's exit-load wi=
-ndow, the scheme exit load is deducted by the AMC (Groww ELSS Tax Saver Fund =
-has Nil exit load and a 3-year statutory lock-in).
+ssing carries =E2=82=B920 + GST. For redemptions within an AMC's exit-load wi=
+ndow, the scheme exit load is deducted by the AMC; Groww ELSS Tax Saver Fund =
+has Nil exit load and a 3-year statutory lock-in.
 - Full itemized post-trade deductions appear in the official contract note an=
-d ledger; applicable DP and exit-load notes can be reviewed on the order conf=
+d ledger. Applicable DP and exit load notes can be reviewed on the order conf=
 irmation screen before placing a sell or redeem order.
 
 **Official Sources**
@@ -79,4 +78,4 @@ irmation screen before placing a sell or redeem order.
 - Official Source 2: https://groww.in/help/mutual-funds/order/what-is-exit-lo=
 ad--71
 
-Last checked: 2026-12-04
+Last checked: 2026-12-05

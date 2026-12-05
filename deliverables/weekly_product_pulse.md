@@ -1,19 +1,19 @@
-**Weekly Product Pulse (2026-12-04)** | 3049 reviews (2026-09-16 to 2026-12-03)
+**Weekly Product Pulse (2026-12-05)** | 3049 reviews (2026-09-16 to 2026-12-03)
 
 **Top Themes**
-- **Clean UI & Beginner Investing Experience**: 1788 (58.6%, avg 4.74★)
-- **App Reliability, Glitches & Order Execution**: 524 (17.2%, avg 2.09★)
+- **Clean UI & Beginner Investing Experience**: 1793 (58.8%, avg 4.74★)
+- **App Reliability, Glitches & Order Execution**: 526 (17.3%, avg 2.09★)
 - **Customer Support & Platform Trust**: 277 (9.1%, avg 1.53★)
 
 **User Quotes**
 - (1★) "One of the worst trading platforms! Groww charges MTF interest yet keeps sending confusing square-off warnings despite sufficient..."
 - (1★) "Worst app. while selling Jio shares, it took 7 mins to load tpin option with superfast internet connection..."
-- (4★) "so far so good with the latest update(portfolio performance and analysis etc). I would like to add a..."
+- (5★) "Been using Groww for my mutual fund SIPs and stock investments, and the experience has been super smooth..."
 
 **Key Observation**
-While 58.6% praise UI simplicity, App Reliability, Glitches & Order Execution (524 reviews, 2.09★) and DP Charges & Post-Trade Deductions Confuse Users Expecting Zero Fees (26/30 negative fee mentions) drive frustration when post-trade deductions appear after 'free' expectations.
+UX praise dominates (58.8%, 4.74 avg), but reliability (17.3%, 2.09) and support/trust (9.1%, 1.53) drag ratings; 26 negative mentions of unexpected DP/post-trade fees contradict 'free/zero AMC' messaging.
 
 **3 Product Actions**
-1. Show an itemized pre-order fee preview (DP, CDSL, GST, stamp duty) before order/sell confirmation.
-2. Add an in-app contract note & fee glossary tooltip linking 'Zero AMC' vs. statutory/DP charges.
-3. Improve AI-to-human support handoff and live order/T-PIN latency alerts during peak market hours.
+1. Add pre-trade fee calculator showing DP, MTF interest, and post-trade deductions before order confirmation.
+2. Fix order execution latency and TPIN load delays; add real-time status and fallback retry.
+3. Replace chatbot-first support with faster live-agent escalation and unified ticket tracking.

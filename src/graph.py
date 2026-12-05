@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import uuid
 from pathlib import Path
@@ -11,6 +12,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 
 from src.dashboard_synthesizer import synthesize_dashboard
+from src.evals import evaluate_pipeline
 from src.generators import (
     build_doc_payload,
     build_email_draft_payload,
@@ -21,8 +23,10 @@ from src.intelligence import analyze_reviews
 from src.mailer import render_email_html
 from src.mcp_client import execute_approved_mcp_actions
 from src.models import (
+    DashboardSynthesis,
     DocAppendPayload,
     EmailDraftPayload,
+    EvalReport,
     FeeExplainer,
     ReviewIntelligenceResult,
     WeeklyProductPulse,
@@ -48,6 +52,7 @@ class WorkflowState(TypedDict, total=False):
     pulse: dict[str, Any]
     explainer: dict[str, Any]
     dashboard: dict[str, Any]
+    eval_report: dict[str, Any]
     doc_payload: dict[str, Any]
     email_payload: dict[str, Any]
     email_html: str
@@ -155,13 +160,35 @@ def _dashboard_node(state: WorkflowState) -> dict[str, Any]:
     return {"dashboard": dashboard.model_dump(), "status": "dashboard_created"}
 
 
+def _evals_node(state: WorkflowState) -> dict[str, Any]:
+    """Run inline quality, faithfulness, groundedness, and neutrality evals."""
+    intel = ReviewIntelligenceResult.model_validate(state["intelligence"])
+    pulse = WeeklyProductPulse.model_validate(state["pulse"])
+    explainer = FeeExplainer.model_validate(state["explainer"])
+    dashboard = DashboardSynthesis.model_validate(state["dashboard"])
+
+    eval_report = evaluate_pipeline(
+        intelligence=intel,
+        pulse=pulse,
+        explainer=explainer,
+        dashboard=dashboard,
+    )
+    DELIVERABLES_DIR.mkdir(parents=True, exist_ok=True)
+    (DELIVERABLES_DIR / "evals_report.json").write_text(
+        json.dumps(eval_report.model_dump(), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return {"eval_report": eval_report.model_dump(), "status": "evaluated"}
+
+
 def _verifier_agent_node(state: WorkflowState) -> dict[str, Any]:
-    """Autonomous Verifier Agent checking constraints, tone, grounding, and max-3 mailing list."""
+    """Autonomous Verifier Agent checking constraints, evals, tone, grounding, and mailing list."""
     intel = ReviewIntelligenceResult.model_validate(state["intelligence"])
     pulse = WeeklyProductPulse.model_validate(state["pulse"])
     explainer = FeeExplainer.model_validate(state["explainer"])
     doc_payload = DocAppendPayload.model_validate(state["doc_payload"])
     email_payload = EmailDraftPayload.model_validate(state["email_payload"])
+    eval_report = EvalReport.model_validate(state["eval_report"]) if state.get("eval_report") else None
 
     report = verify_workflow_outputs(
         intelligence=intel,
@@ -169,6 +196,7 @@ def _verifier_agent_node(state: WorkflowState) -> dict[str, Any]:
         explainer=explainer,
         doc_payload=doc_payload,
         email_payload=email_payload,
+        eval_report=eval_report,
         provider=state.get("provider"),
     )
     return {
@@ -219,13 +247,14 @@ def _rejected_node(state: WorkflowState) -> dict[str, Any]:
 
 
 def build_workflow_graph(checkpointer: SqliteSaver):
-    """Compile the autonomous LangGraph workflow with dashboard synthesis & Verifier Agent."""
+    """Compile the autonomous LangGraph workflow with dashboard synthesis, evals & Verifier Agent."""
     builder = StateGraph(WorkflowState)
     builder.add_node("collect_data", _collect_data_node)
     builder.add_node("intelligence", _intelligence_node)
     builder.add_node("pulse", _pulse_node)
     builder.add_node("explainer", _explainer_node)
     builder.add_node("dashboard_synthesis", _dashboard_node)
+    builder.add_node("evals", _evals_node)
     builder.add_node("verifier_agent", _verifier_agent_node)
     builder.add_node("mcp_execute", _mcp_execute_node)
     builder.add_node("rejected", _rejected_node)
@@ -235,7 +264,8 @@ def build_workflow_graph(checkpointer: SqliteSaver):
     builder.add_edge("intelligence", "pulse")
     builder.add_edge("pulse", "explainer")
     builder.add_edge("explainer", "dashboard_synthesis")
-    builder.add_edge("dashboard_synthesis", "verifier_agent")
+    builder.add_edge("dashboard_synthesis", "evals")
+    builder.add_edge("evals", "verifier_agent")
     builder.add_conditional_edges(
         "verifier_agent",
         _route_after_verification,

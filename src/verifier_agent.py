@@ -9,6 +9,7 @@ from src.llm_client import chat_json, resolve_llm_config
 from src.models import (
     DocAppendPayload,
     EmailDraftPayload,
+    EvalReport,
     FeeExplainer,
     ReviewIntelligenceResult,
     VerificationCheck,
@@ -34,11 +35,12 @@ def verify_workflow_outputs(
     explainer: FeeExplainer,
     doc_payload: DocAppendPayload,
     email_payload: EmailDraftPayload,
+    eval_report: EvalReport | None = None,
     provider: str | None = None,
     api_key: str | None = None,
     model: str | None = None,
 ) -> VerificationReport:
-    """Verify all policy, grounding, tone, and mailing-list checks before MCP tool calls."""
+    """Verify all policy, eval, grounding, tone, and mailing-list checks before MCP tool calls."""
     checks: list[VerificationCheck] = []
     issues: list[str] = []
 
@@ -87,6 +89,14 @@ def verify_workflow_outputs(
         payload_errs,
         "Both MCP payloads complete; draft-only mode enforced (no auto-send).",
     )
+
+    if eval_report is not None:
+        failed_evals = [f"{m.name}: {m.detail}" for m in eval_report.metrics if not m.passed]
+        _record(
+            "Inline Pipeline Evals Gate",
+            failed_evals,
+            f"Overall eval score {round(eval_report.overall_score * 100)}% ({len(eval_report.metrics)}/{len(eval_report.metrics)} metrics passed).",
+        )
 
     deterministic_passed = len(issues) == 0
     verifier_mode = "deterministic_policy_agent"
