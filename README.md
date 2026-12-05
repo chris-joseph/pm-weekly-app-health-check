@@ -1,77 +1,77 @@
-# Groww & Groww Mutual Fund ELSS — Modern Agentic Product Pulse Dashboard
+# Groww Voice of Customer — Weekly App Review Trend & Support Alignment
 
-Companion workflow to Milestone 4 ([elssragbot.zanfort.com](https://elssragbot.zanfort.com)) built with **FastAPI + Modern HTML/CSS/Chart.js Dashboard + LangGraph + Official MCP + Resend**, ready for single-container Coolify deployment on a Hostinger VPS.
-
----
-
-## Pipeline & Architecture
-
-Every time the dashboard loads (or **New Run** is clicked), a fresh LangGraph run executes:
-
-```text
-1. Collecting Data      (data/groww_reviews_8_12_weeks.csv or live Play Store scrape)
-   └─► 2. Synthesize Reviews     (≤5 themes, top 3, 3 CSV-verified quotes, fee issue, weekly trends)
-        └─► 3. Build Dashboard   (Pulse ≤250w, Fee Explainer ≤6 bullets, KPI Impacts, Wins/Issues)
-             └─► 4. Verifier Agent (Policy + LLM alignment + max-3 mailing list check)
-                  └─► 5. MCP Tools (append_to_doc + create_email_draft)
-                       └─► Optional Manual Click: Send Email via Resend (max 3 recipients)
-```
+An automated **Product & Support Operations workflow** built for **Groww & Groww Mutual Fund (ELSS)** ([companion to the Milestone 4 ELSS FAQ assistant](https://elssragbot.zanfort.com)). It turns raw public app store reviews into a weekly trend pulse, surfaces recurring fee confusion, and keeps Product, Tech Support, and Engineering aligned on what users are actually experiencing.
 
 ---
 
-## What Fee Issue Was Identified from Reviews?
+## Why This Exists (The PM Use Case)
 
-Across **3,044 real Google Play Store reviews** (`com.nextbillion.groww`, spanning **`2026-09-16` to `2026-12-03`**):
-- **Identified Fee Issue:** **Unexpected DP and Post-Trade Charges Confuse Users** (`31` direct DP/hidden/post-trade deduction mentions, `27` negative ≤3★; within `241` total fee/brokerage mentions).
-- **Derived Support Explanation:** Explains ₹0 AMC / ₹0 Direct MF commission vs. Equity DP sell charges (`₹3.50` male / `₹3.25` female depository + `₹16.50` Groww + `18% GST`), statutory levies (including `0.005%` MF purchase stamp duty), and Groww ELSS Tax Saver Fund's `Nil` exit load & 3-year lock-in using [`https://groww.in/pricing`](https://groww.in/pricing) and [`https://groww.in/help/mutual-funds/order/what-is-exit-load--71`](https://groww.in/help/mutual-funds/order/what-is-exit-load--71).
+Every week, thousands of users leave reviews on the Google Play Store describing what works, what breaks, and where pricing or product flows confuse them. Manually reading 3,000+ reviews is slow, inconsistent, and rarely reaches Support or Engineering in time to deflect tickets.
+
+This system automates the **weekly app review trend check** end-to-end:
+
+1. **Track Weekly Sentiment & Trends:** Pulls the last 8–12 weeks of public Groww reviews (`3,000+` reviews), groups them into clear themes, and visualizes week-over-week rating shifts, wins, and friction points.
+2. **Catch Recurring Customer Confusion Early:** Pinpoints the single fee or charge pattern causing the most user frustration—backed by verbatim user quotes so teams see exact customer language.
+3. **Align Product, Tech Support & Leadership:**
+   - **For Product & Engineering:** Generates a crisp **≤250-word Internal Product Brief** with 3 prioritized product fixes and projected KPI impact.
+   - **For Tech Support & Ops:** Produces a **facts-only Support Knowledge Snippet** (≤6 bullets, grounded in official Groww/SEBI disclosures) that agents can copy directly into tickets or help macros.
+   - **For Cross-Team Awareness:** Logs the weekly summary into internal notes and prepares an email brief (with one-click **Resend** dispatch, capped at 3 recipients) to notify stakeholders without spamming.
 
 ---
 
-## Where MCP Approval & Email Rules Happen
+## What Users Are Confused About (Observed Review Insight)
 
-1. **Autonomous Verifier Agent ([`src/verifier_agent.py`](src/verifier_agent.py) & [`src/graph.py`](src/graph.py)):** Audits Step 1–3 constraints (`≤250` words, `≤6` bullets, `2` official links, `Last checked:` stamp, verbatim quotes), neutral tone, mailing list validity, and LLM semantic alignment before routing to MCP execution.
-2. **Hard Code Gate ([`src/mcp_client.py`](src/mcp_client.py)):** `execute_approved_mcp_actions(..., approved)` raises `PermissionError` unless `approved is True` and logs every decision to `deliverables/mcp_approval_audit.jsonl`.
-3. **Resend Mailing Service Hard Rule ([`src/mailer.py`](src/mailer.py) & [`src/validators.py`](src/validators.py)):** Enforces **max 3 recipients per email send** across the UI, FastAPI `/api/send-email` endpoint, Verifier Agent, and `send_email_via_resend()`.
+Analyzing **3,044 real Google Play Store reviews** (`com.nextbillion.groww`, `2026-09-16` to `2026-12-03`):
+
+- **Top Themes:**
+  1. **Clean UI & Beginner Investing Experience** (`58.6%`, `4.74★`) — users love the clean interface and zero-AMC onboarding.
+  2. **App Reliability, Glitches & Order Execution** (`17.4%`, `2.12★`) — T-PIN loading delays and market-hour lag drive negative ratings.
+  3. **Customer Support & Platform Trust** (`9.1%`, `1.52★`) — disconnect between AI chatbot answers and live support escalation.
+- **Primary Fee Misunderstanding:** **DP (Depository Participant) & Post-Trade Charges vs. "Zero AMC" Expectations** (`31` direct post-trade/DP/hidden deduction mentions, `27` negative `≤3★`; within `241` total fee reviews).
+  - Users see *"₹0 AMC"* and *"₹0 Commission Direct Mutual Funds"* and expect zero deductions, then get surprised when **DP sell charges** (`₹3.50` male / `₹3.25` female depository + `₹16.50` Groww + `18% GST`), **statutory levies** (STT, `0.005%` MF purchase stamp duty, Exchange/SEBI fees), or **Restat-SOA/Redemption (`₹20 + GST`)** appear on contract notes.
+  - The generated Support Snippet clarifies each charge neutrally using [`https://groww.in/pricing`](https://groww.in/pricing) and [`https://groww.in/help/mutual-funds/order/what-is-exit-load--71`](https://groww.in/help/mutual-funds/order/what-is-exit-load--71) (including Groww ELSS Tax Saver Fund's `Nil` exit load and 3-year statutory lock-in).
 
 ---
 
-## How to Run Locally
+## How the Weekly Workflow Operates
 
+1. **Collect Reviews:** Reads the 8–12 week CSV (or scrapes fresh Google Play reviews up to the latest date when **Sync Play Store** is enabled).
+2. **Cluster & Synthesize:** Groups reviews into ≤5 themes, selects 3 CSV-verified verbatim quotes, detects the top fee confusion, and projects potential KPI impact (Rating Recovery, Ticket Deflection, Flow Conversion, FCR).
+3. **Verify Before Sharing (Quality & Compliance Gate):** An autonomous Verifier Agent ([`src/verifier_agent.py`](src/verifier_agent.py)) audits word limits, official source links, quote accuracy, neutral tone, and the mailing list before allowing any external write.
+4. **Sync & Stage Communication:** Records the pulse to the Notes Log and stages an unsent email draft via MCP ([`mcp_server/server.py`](mcp_server/server.py), gated by [`src/mcp_client.py`](src/mcp_client.py)). Stakeholders can send the brief directly via **Resend** ([`src/mailer.py`](src/mailer.py), hard-capped at **max 3 recipients per send**).
+5. **Refresh Protection:** Pipeline refreshes (`POST /api/runs/start` and `/api/runs/upload`) are rate-limited to **max 3 runs per 15 minutes** ([`src/rate_limiter.py`](src/rate_limiter.py)), automatically falling back to the latest cached run if exceeded.
+
+---
+
+## Technical Setup (Secondary Reference)
+
+### Stack
+- **Backend & UI:** FastAPI + HTML/CSS/Chart.js dashboard (`server.py`, `static/`)
+- **Orchestration & Persistence:** LangGraph `StateGraph` + SQLite (`checkpoints.sqlite`, `rate_limits.sqlite`)
+- **LLM Providers:** OpenRouter, Groq, DeepSeek, Gemini, or OpenAI (with automatic offline deterministic fallback if no key is set)
+- **Integrations:** Official `mcp` Python SDK (`append_to_doc`, `create_email_draft`), Resend (`POST /api/send-email`), optional Notion & Gmail Drafts
+
+### Run Locally
 ```bash
 cd /home/chris/Project/groww_feedback_pulse
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # Add OPENROUTER_API_KEY / GROQ_API_KEY and RESEND_API_KEY
+cp .env.example .env   # Optional: add OPENROUTER_API_KEY / GROQ_API_KEY and RESEND_API_KEY
 
-# Launch the FastAPI + HTML/CSS/Chart.js Dashboard
 uvicorn server:app --host 0.0.0.0 --port 8000
 ```
-
-Open **`http://localhost:8000`** — a new pipeline run starts automatically on load.
+Open **`http://localhost:8000`** — a fresh run executes on load, showing active API key indicators and remaining refresh quota in the status bar.
 
 ### Run Automated Tests
 ```bash
 pytest -v
 ```
 
----
-
-## Deploy on Hostinger VPS (Coolify)
-
-Two supported options in Coolify:
-
-### Option A — Dockerfile Build Pack (Recommended)
-1. **New Resource → Public/Private Git Repository** pointing to this repo.
-2. **Build Pack:** `Dockerfile` | **Exposed Port:** `8000`.
-3. **Healthcheck:** Path `/api/health` (also baked into [`Dockerfile`](Dockerfile)).
-4. **Persistent Storage:** Add volumes mounted at `/app/data` and `/app/deliverables`.
-5. **Environment Variables:** Set `OPENROUTER_API_KEY` or `GROQ_API_KEY` (or `DEEPSEEK_API_KEY`), `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and optional `NOTION_API_KEY` / `NOTION_PAGE_ID` / `GMAIL_ACCESS_TOKEN`.
-6. **Domain:** Attach your subdomain (e.g., `pulse.zanfort.com`) — `uvicorn` is configured with `--proxy-headers --forwarded-allow-ips='*'` for Coolify's Traefik reverse proxy.
-
-### Option B — Docker Compose Build Pack
-1. Select **Docker Compose** in Coolify using [`docker-compose.yml`](docker-compose.yml).
-2. Configure the same environment variables in Coolify; named volumes (`pulse_data`, `pulse_deliverables`) automatically preserve CSVs, SQLite checkpoints, and deliverables across redeploys.
+### Deploy on Hostinger VPS (Coolify)
+- **Option A — Dockerfile:** Build Pack `Dockerfile`, Port `8000`, Healthcheck `/api/health`, persistent volumes at `/app/data` and `/app/deliverables`.
+- **Option B — Docker Compose:** Use [`docker-compose.yml`](docker-compose.yml) with named volumes (`pulse_data`, `pulse_deliverables`).
+- Set environment variables in Coolify: `OPENROUTER_API_KEY` or `GROQ_API_KEY` (or `DEEPSEEK_API_KEY`), `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and optional `NOTION_API_KEY` / `NOTION_PAGE_ID`.
 
 ---
 
@@ -80,12 +80,11 @@ Two supported options in Coolify:
 | Deliverable | File Path |
 | :--- | :--- |
 | **Dashboard & Backend** | [`server.py`](server.py) & [`static/`](static/) (`index.html`, `styles.css`, `app.js`) |
-| **LangGraph + Agents** | [`src/graph.py`](src/graph.py), [`src/intelligence.py`](src/intelligence.py), [`src/dashboard_synthesizer.py`](src/dashboard_synthesizer.py), [`src/verifier_agent.py`](src/verifier_agent.py) |
-| **MCP Server & Mailer** | [`mcp_server/server.py`](mcp_server/server.py), [`src/mcp_client.py`](src/mcp_client.py), [`src/mailer.py`](src/mailer.py) |
+| **Workflow, Agents & Guardrails** | [`src/graph.py`](src/graph.py), [`src/intelligence.py`](src/intelligence.py), [`src/dashboard_synthesizer.py`](src/dashboard_synthesizer.py), [`src/verifier_agent.py`](src/verifier_agent.py), [`src/rate_limiter.py`](src/rate_limiter.py) |
+| **MCP Server & Resend Mailer** | [`mcp_server/server.py`](mcp_server/server.py), [`src/mcp_client.py`](src/mcp_client.py), [`src/mailer.py`](src/mailer.py) |
 | **Weekly Product Pulse** | [`deliverables/weekly_product_pulse.md`](deliverables/weekly_product_pulse.md) |
 | **Fee Explainer** | [`deliverables/fee_explainer.md`](deliverables/fee_explainer.md) |
 | **Notes/Doc Appended Entry** | [`deliverables/notes_doc.md`](deliverables/notes_doc.md) & [`deliverables/notes_doc_entries.json`](deliverables/notes_doc_entries.json) |
 | **Email Draft (Unsent)** | [`deliverables/email_draft.md`](deliverables/email_draft.md) & [`deliverables/email_draft_latest.eml`](deliverables/email_draft_latest.eml) |
 | **Reviews CSV Sample** | [`data/reviews_sample.csv`](data/reviews_sample.csv) (Full dataset: [`data/groww_reviews_8_12_weeks.csv`](data/groww_reviews_8_12_weeks.csv)) |
 | **Source List (6 URLs)** | [`deliverables/sources.md`](deliverables/sources.md) |
-
