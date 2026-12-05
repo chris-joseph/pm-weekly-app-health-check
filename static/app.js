@@ -12,6 +12,8 @@ const els = {
   csvUploadInput: document.getElementById("csvUploadInput"),
   newRunBtn: document.getElementById("newRunBtn"),
   stepper: document.getElementById("pipelineStepper"),
+  llmKeyBadge: document.getElementById("llmKeyBadge"),
+  resendKeyBadge: document.getElementById("resendKeyBadge"),
   runStatusBadge: document.getElementById("runStatusBadge"),
   threadMeta: document.getElementById("threadMeta"),
   loadingBanner: document.getElementById("loadingBanner"),
@@ -557,7 +559,50 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
+async function loadApiKeyStatus() {
+  try {
+    const resp = await fetch("/api/health");
+    if (!resp.ok) return;
+    const h = await resp.json();
+
+    const configured = h.configured_llm_providers || {};
+    const activeList = Object.entries(configured)
+      .filter(([, present]) => Boolean(present))
+      .map(([name]) => name);
+
+    if (h.llm_active) {
+      const others = activeList.filter((n) => n !== h.llm_provider);
+      const suffix = others.length ? ` (+${others.join(", ")})` : "";
+      els.llmKeyBadge.textContent = `LLM Key: ${h.llm_provider}${suffix}`;
+      els.llmKeyBadge.className = "badge badge-green";
+      els.llmKeyBadge.title = `Active model: ${h.llm_model || "default"}`;
+    } else {
+      els.llmKeyBadge.textContent = "LLM Key: None (Local Rules)";
+      els.llmKeyBadge.className = "badge badge-warn";
+    }
+
+    if (h.resend_configured) {
+      els.resendKeyBadge.textContent = "Resend: Ready";
+      els.resendKeyBadge.className = "badge badge-green";
+    } else {
+      els.resendKeyBadge.textContent = "Resend: Key Missing";
+      els.resendKeyBadge.className = "badge badge-soft";
+    }
+
+    // Annotate provider dropdown options with key availability
+    [...els.providerSelect.options].forEach((opt) => {
+      if (opt.value in configured) {
+        const labelBase = opt.textContent.replace(/\s*\((Key Set|No Key)\)$/, "");
+        opt.textContent = `${labelBase} (${configured[opt.value] ? "Key Set" : "No Key"})`;
+      }
+    });
+  } catch {
+    els.llmKeyBadge.textContent = "LLM Key: Unknown";
+  }
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   renderRecipients();
+  loadApiKeyStatus();
   startNewRun();
 });

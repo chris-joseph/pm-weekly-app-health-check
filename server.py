@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.graph import get_workflow_state, run_verified_workflow
-from src.llm_client import resolve_llm_config
+from src.llm_client import get_configured_providers, resolve_llm_config
 from src.mailer import render_email_html, send_email_via_resend
 from src.validators import MAX_EMAIL_RECIPIENTS, parse_mailing_list, validate_mailing_list
 
@@ -69,10 +69,13 @@ def healthcheck() -> dict[str, Any]:
         "status": "ok",
         "llm_active": llm_cfg is not None,
         "llm_provider": llm_cfg.provider if llm_cfg else "deterministic",
+        "llm_model": llm_cfg.model if llm_cfg else None,
+        "configured_llm_providers": get_configured_providers(),
         "resend_configured": bool(os.getenv("RESEND_API_KEY", "").strip()),
         "notion_configured": bool(
             os.getenv("NOTION_API_KEY", "").strip() and os.getenv("NOTION_PAGE_ID", "").strip()
         ),
+        "gmail_configured": bool(os.getenv("GMAIL_ACCESS_TOKEN", "").strip()),
         "max_email_recipients": MAX_EMAIL_RECIPIENTS,
     }
 

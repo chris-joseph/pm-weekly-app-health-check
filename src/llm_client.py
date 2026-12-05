@@ -88,6 +88,15 @@ def resolve_llm_config(
     return None
 
 
+def get_configured_providers() -> dict[str, bool]:
+    """Return boolean presence per configured LLM provider (never exposes key values)."""
+    status: dict[str, bool] = {}
+    for name, cfg in PROVIDER_CONFIGS.items():
+        val = os.getenv(cfg["env_key"], "").strip()
+        status[name] = bool(val and not val.startswith("your_"))
+    return status
+
+
 def chat_json(
     system_prompt: str,
     user_prompt: str,

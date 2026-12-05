@@ -136,7 +136,11 @@ def test_fastapi_dashboard_and_send_endpoint(tmp_path: Path, monkeypatch: pytest
 
     client = TestClient(fastapi_app)
     assert client.get("/").status_code == 200
-    assert client.get("/api/health").json()["max_email_recipients"] == 3
+    health = client.get("/api/health").json()
+    assert health["max_email_recipients"] == 3
+    assert isinstance(health["configured_llm_providers"], dict)
+    assert "openrouter" in health["configured_llm_providers"]
+    assert "groq" in health["configured_llm_providers"]
 
     start_res = client.post(
         "/api/runs/start",
