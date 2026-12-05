@@ -24,11 +24,11 @@ An automated Voice of Customer pipeline solves this operational gap by turning u
 
 Groww positions itself around accessible, low-cost investing—**₹0 account opening**, **₹0 Demat AMC**, and **₹0 commission on Direct Mutual Funds** (including **Groww ELSS Tax Saver Fund**, which carries **Nil exit load**, a **3-year statutory lock-in**, and **0.005% purchase stamp duty**).
 
-Analyzing **3,044 real Google Play Store reviews** (`com.nextbillion.groww`, `2026-09-16` to `2026-12-03`) reveals a clear perception-vs-disclosure gap:
+Analyzing **3,049 real Google Play Store reviews** (`com.nextbillion.groww`, `2026-09-16` to `2026-12-03`) reveals a clear perception-vs-disclosure gap:
 
-- **What works:** **58.6%** of reviews (`4.74★` avg) praise the clean UI, beginner-friendly flows, and simple SIP/mutual fund investing.
-- **Where friction builds:** **App Reliability & Order Execution** (`17.4%`, `2.12★`) and **Customer Support & AI Bot Disconnect** (`9.1%`, `1.52★`) drive negative sentiment.
-- **Recurring Fee Misunderstanding:** **DP (Depository Participant) & Post-Trade Charges vs. "Zero AMC" Expectations** (`31` direct DP/hidden/post-trade deduction mentions, `27` negative `≤3★`; within `241` broader fee reviews). Users expecting zero deductions are caught off guard when **DP sell charges** (`₹3.50` male / `₹3.25` female depository + `₹16.50` Groww + `18% GST`), **statutory levies** (STT, stamp duty, Exchange/SEBI fees), or **Demat Restat-SOA/Redemption (`₹20 + GST`)** appear on contract notes.
+- **What works:** **58.8%** of reviews (`4.74★` avg) praise the clean UI, beginner-friendly flows, and simple SIP/mutual fund investing.
+- **Where friction builds:** **App Reliability & Order Execution** (`17.3%`, `2.09★`) and **Customer Support & Platform Trust** (`9.1%`, `1.53★`) drive negative sentiment.
+- **Recurring Fee Misunderstanding:** **DP (Depository Participant) & Post-Trade Deductions vs. "Zero AMC" Expectations** (`26` negative post-trade/DP/hidden deduction mentions). Users expecting zero deductions are caught off guard when **DP sell charges** (`₹3.50` male / `₹3.25` female depository + `₹16.50` Groww + `18% GST`), **statutory levies** (STT, stamp duty, Exchange/SEBI fees), or **Demat Restat-SOA/Redemption (`₹20 + GST`)** appear on contract notes.
 
 This workflow detects that exact confusion from the review stream and generates a neutral, facts-only **Support Knowledge Snippet** grounded in [`https://groww.in/pricing`](https://groww.in/pricing) and [`https://groww.in/help/mutual-funds/order/what-is-exit-load--71`](https://groww.in/help/mutual-funds/order/what-is-exit-load--71).
 
@@ -55,12 +55,18 @@ Every dashboard load (or manual refresh) executes a stateful LangGraph pipeline:
    • Dashboard KPIs (Projected Business Impact, Wins vs. Friction, Action Matrix)
         │
         ▼
-[4. Autonomous Quality & Compliance Verification]
-   Verifier Agent validates word budgets, official URLs, CSV quote grounding,
-   neutral tone, and mailing list rules before permitting any external write.
+[4. Inline Quality & Groundedness Evals]
+   Scores 6 metrics (Quote Grounding, Brief Numerical Faithfulness, Explainer Fact
+   Groundedness, Neutrality & Non-Advisory, Dashboard Completeness, Cluster Coverage)
+   and writes deliverables/evals_report.json.
         │
         ▼
-[5. MCP Sync & Email Dispatch]
+[5. Autonomous Quality & Compliance Verification]
+   Verifier Agent checks all budgets, eval pass status, neutral tone, LLM semantic
+   alignment, and mailing list rules before permitting any external write.
+        │
+        ▼
+[6. MCP Sync & Email Dispatch]
    • MCP Server (`stdio`) appends to Notes Log and stages an unsent Email Draft.
    • Manual Dispatch via Resend (hard-capped at 3 recipients/email & 5 sends/30 mins).
 ```
@@ -72,12 +78,12 @@ Every dashboard load (or manual refresh) executes a stateful LangGraph pipeline:
 | Layer | Technology | Role |
 | :--- | :--- | :--- |
 | **API & Dashboard** | FastAPI, HTML5, CSS3, Chart.js | Serves the interactive Voice of Customer dashboard and REST endpoints |
-| **Orchestration** | LangGraph (`StateGraph`) + SQLite | Stateful workflow execution, checkpointing (`checkpoints.sqlite`), and rate limits |
+| **Orchestration** | LangGraph (`StateGraph`) + SQLite | Stateful workflow execution, checkpointing, and sliding-window rate limits |
 | **NLP & Intelligence** | `scikit-learn` (TF-IDF), Pydantic v2 | Deterministic clustering, verbatim quote verification, and schema guardrails |
 | **LLM Integration** | OpenRouter, Groq, DeepSeek, Gemini, OpenAI | OpenAI-compatible multi-provider synthesis & verification (with offline fallback) |
+| **Evals & Testing** | Custom Eval Suite ([`src/evals.py`](src/evals.py)), `pytest`, `TestClient` | Inline groundedness/faithfulness scoring, golden-set accuracy, and adversarial checks |
 | **Tool Protocol** | Official `mcp` Python SDK (`MCPServer`) | `stdio` MCP tools (`append_to_doc`, `create_email_draft`) |
 | **Email & Data** | Resend REST API, `google-play-scraper` | HTML/text brief dispatch and live Google Play Store review ingestion |
-| **Testing** | `pytest`, FastAPI `TestClient` | Automated tests for clustering, constraints, Verifier Agent, rate limits, and MCP |
 
 ---
 
@@ -114,6 +120,7 @@ python -m src.run_evals   # Golden-set accuracy + adversarial hallucination/tone
 | **MCP Server & Resend Mailer** | [`mcp_server/server.py`](mcp_server/server.py), [`src/mcp_client.py`](src/mcp_client.py), [`src/mailer.py`](src/mailer.py) |
 | **Weekly Product Pulse (≤250w)** | [`deliverables/weekly_product_pulse.md`](deliverables/weekly_product_pulse.md) |
 | **Fee Explainer (≤6 bullets)** | [`deliverables/fee_explainer.md`](deliverables/fee_explainer.md) |
+| **Pipeline Eval Scorecard** | [`deliverables/evals_report.json`](deliverables/evals_report.json) |
 | **Notes/Doc Appended Entry** | [`deliverables/notes_doc.md`](deliverables/notes_doc.md), [`deliverables/notes_doc_entries.json`](deliverables/notes_doc_entries.json) |
 | **Email Draft (Unsent)** | [`deliverables/email_draft.md`](deliverables/email_draft.md), [`deliverables/email_draft_latest.eml`](deliverables/email_draft_latest.eml) |
 | **Reviews CSV Sample** | [`data/reviews_sample.csv`](data/reviews_sample.csv) (Full 11-week dataset: [`data/groww_reviews_8_12_weeks.csv`](data/groww_reviews_8_12_weeks.csv)) |
