@@ -131,6 +131,7 @@ def _explainer_node(state: WorkflowState) -> dict[str, Any]:
         pulse,
         explainer,
         recipients=state.get("recipients"),
+        intelligence=intel,
     )
     email_html = render_email_html(
         subject=email_payload.subject,

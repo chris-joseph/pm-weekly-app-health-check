@@ -80,6 +80,12 @@ THEME_SPECS: list[dict[str, Any]] = [
     },
 ]
 
+CONFUSION_SIGNAL_RE = re.compile(
+    r"\b(don'?t understand|why|confus\w*|hidden|unexpected|unnecessary|deduct\w*|without consent|"
+    r"negative balance|contract note|dp charge\w*|cdsl|exit load|stamp duty|lock.?in|soa|swp|scam|cheat\w*)\b",
+    re.I,
+)
+
 FEE_SUBSIGNALS: list[dict[str, Any]] = [
     {
         "fee_category": "dp_and_hidden_post_trade_charges",
@@ -89,31 +95,26 @@ FEE_SUBSIGNALS: list[dict[str, Any]] = [
             r"unnecessary amount|extra charge|extra fee|deducted)\b",
             re.I,
         ),
-        "summary": (
-            "Users frequently expect near-zero costs due to Groww's 'Zero AMC' and 'Zero Commission Mutual Funds' "
-            "positioning, and are caught off guard when Depository Participant (DP) sell charges, statutory taxes "
-            "(STT, GST, Stamp Duty), or post-trade deductions appear on contract notes or wallet balances."
+    },
+    {
+        "fee_category": "mtf_and_api_subscription_charges",
+        "issue_title": "MTF Interest, Margin Warnings & API Auto-Renewal Charges",
+        "pattern": re.compile(
+            r"\b(mtf|margin|square.?off|api.*charg\w*|subscription|auto.?renew\w*|interest)\b",
+            re.I,
         ),
     },
     {
         "fee_category": "brokerage_and_small_order_fees",
         "issue_title": "Brokerage Fee Impact on Small Orders & F&O Trades",
         "pattern": re.compile(r"\b(brokerage|brockrage|brokrage|commission|costly|expensive)\b", re.I),
-        "summary": (
-            "Active and small-ticket traders report that flat/minimum brokerage and per-order charges consume a "
-            "disproportionate share of profits on low-value orders compared to perceived flat-fee expectations."
-        ),
     },
     {
         "fee_category": "mf_exit_load_stamp_duty_soa",
-        "issue_title": "Mutual Fund Demat vs. SOA, Stamp Duty & Redemption/SWP Charge Confusion",
+        "issue_title": "Mutual Fund Demat vs. SOA, Stamp Duty & Exit Load / Lock-In Confusion",
         "pattern": re.compile(
             r"\b(exit load|stamp duty|lock.?in|elss|soa|swp)\b",
             re.I,
-        ),
-        "summary": (
-            "Mutual fund investors express confusion around Demat vs. SOA holding modes affecting SWP/redemptions, "
-            "as well as scheme exit loads, statutory lock-in windows, and purchase stamp duty."
         ),
     },
 ]
@@ -319,31 +320,40 @@ def _pick_informative_quotes(
 
 
 def _detect_fee_issue(records: list[dict[str, Any]], assignments: list[str]) -> FeeIssue:
-    """Detect the primary recurring fee/charge confusion from the reviews CSV."""
+    """Detect the primary recurring fee/charge confusion dynamically from the reviews CSV."""
     fee_records = [
         (idx, rec)
         for idx, rec in enumerate(records)
-        if THEME_SPECS[1]["pattern"].search(rec["review_text"])
+        if (THEME_SPECS[1]["pattern"].search(rec["review_text"]) or CONFUSION_SIGNAL_RE.search(rec["review_text"]))
+        and not POSITIVE_FEE_PRAISE_RE.search(rec["review_text"])
     ]
 
-    subsignal_stats: list[tuple[int, int, dict[str, Any], list[dict[str, Any]]]] = []
+    subsignal_stats: list[tuple[int, int, int, dict[str, Any], list[dict[str, Any]]]] = []
     for sub in FEE_SUBSIGNALS:
         matched = [rec for _, rec in fee_records if sub["pattern"].search(rec["review_text"])]
         neg_matched = [r for r in matched if r["rating"] <= 3]
-        subsignal_stats.append((len(neg_matched), len(matched), sub, matched))
+        confused_matched = [r for r in neg_matched if CONFUSION_SIGNAL_RE.search(r["review_text"])]
+        subsignal_stats.append((len(confused_matched), len(neg_matched), len(matched), sub, matched))
 
-    subsignal_stats.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    neg_count, total_count, top_sub, matched_recs = subsignal_stats[0]
+    subsignal_stats.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
+    _, neg_count, total_count, top_sub, matched_recs = subsignal_stats[0]
 
-    dp_hidden = next((s for s in subsignal_stats if s[2]["fee_category"] == "dp_and_hidden_post_trade_charges"), None)
-    if dp_hidden and dp_hidden[0] >= 20:
-        neg_count, total_count, top_sub, matched_recs = dp_hidden
+    # Build a data-driven summary from actual matched reviews when LLM is offline
+    matched_texts = [r["review_text"] for r in matched_recs]
+    top_terms = _top_keywords_for_indices(matched_texts, list(range(len(matched_texts))), top_k=5) if matched_texts else []
+    avg_fee_rating = round(sum(r["rating"] for r in matched_recs) / max(1, len(matched_recs)), 2)
+    dynamic_summary = (
+        f"{neg_count} of {total_count} matching reviews (avg {avg_fee_rating}★) surface confusion around "
+        f"{top_sub['issue_title'].lower()}"
+        + (f", frequently citing terms such as {', '.join(top_terms)}." if top_terms else ".")
+    )
 
     supporting: list[UserQuote] = []
     for rec in sorted(
         matched_recs,
         key=lambda r: (
             len(top_sub["pattern"].findall(r["review_text"])),
+            1 if CONFUSION_SIGNAL_RE.search(r["review_text"]) else 0,
             1 if r["rating"] <= 3 else 0,
             r["thumbs_up"],
             len(r["review_text"]),
@@ -367,7 +377,7 @@ def _detect_fee_issue(records: list[dict[str, Any]], assignments: list[str]) -> 
     return FeeIssue(
         issue_title=top_sub["issue_title"],
         fee_category=top_sub["fee_category"],
-        summary=top_sub["summary"],
+        summary=dynamic_summary,
         mention_count=total_count,
         negative_mention_count=neg_count,
         supporting_quotes=supporting,

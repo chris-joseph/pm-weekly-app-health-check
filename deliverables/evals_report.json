@@ -1,7 +1,7 @@
 {
   "overall_score": 1.0,
   "passed": true,
-  "evaluated_at_utc": "2026-12-05T07:57:08.488728+00:00",
+  "evaluated_at_utc": "2026-12-05T08:12:57.334537+00:00",
   "metrics": [
     {
       "name": "Quote Verbatim Grounding",
@@ -13,13 +13,13 @@
       "name": "Brief Numerical Faithfulness",
       "score": 1.0,
       "passed": true,
-      "detail": "All 20 cited figures match Step 1 intelligence."
+      "detail": "All 19 cited figures match Step 1 intelligence."
     },
     {
       "name": "Explainer Fact Groundedness",
       "score": 1.0,
       "passed": true,
-      "detail": "19/19 fee figures entailed by official Groww knowledge base."
+      "detail": "17/17 fee figures entailed by official Groww knowledge base."
     },
     {
       "name": "Neutrality & Non-Advisory Compliance",

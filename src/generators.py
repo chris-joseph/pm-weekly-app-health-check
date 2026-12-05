@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from src.knowledge_base import get_fee_knowledge
+from src.knowledge_base import retrieve_fee_knowledge
 from src.llm_client import chat_json, resolve_llm_config
 from src.models import (
     DocAppendPayload,
@@ -72,21 +72,23 @@ def generate_weekly_pulse(
     """Generate a <=250-word Weekly Product Pulse from Step 1 insights."""
     today = report_date or date.today().isoformat()
     fee = intelligence.identified_fee_issue
-    top_pain = next(
-        (t for t in intelligence.top_3_themes if t.theme_id != "positive_ux_advocacy"),
-        intelligence.top_3_themes[0],
-    )
+    pain_themes = [t for t in intelligence.themes if t.theme_id != "positive_ux_advocacy"]
+    pain_themes.sort(key=lambda t: t.negative_count, reverse=True)
+    top_pain = pain_themes[0] if pain_themes else intelligence.top_3_themes[0]
+    second_pain = pain_themes[1] if len(pain_themes) > 1 else top_pain
 
+    top_pos = next((t for t in intelligence.themes if t.theme_id == "positive_ux_advocacy"), intelligence.top_3_themes[0])
     default_observation = (
-        f"While {intelligence.top_3_themes[0].share_pct}% praise UI simplicity, {top_pain.name} "
-        f"({top_pain.review_count} reviews, {top_pain.avg_rating}★) and {fee.issue_title} "
-        f"({fee.negative_mention_count}/{fee.mention_count} negative fee mentions) drive frustration when "
-        "post-trade deductions appear after 'free' expectations."
+        f"{top_pos.name} leads volume ({top_pos.share_pct}%, {top_pos.avg_rating}★), while {top_pain.name} "
+        f"({top_pain.negative_count} negative, {top_pain.avg_rating}★) and {fee.issue_title} "
+        f"({fee.negative_mention_count}/{fee.mention_count} negative mentions) represent the primary friction this period."
     )
+    kw1 = ", ".join(top_pain.top_keywords[:3]) or top_pain.name.lower()
+    kw2 = ", ".join(second_pain.top_keywords[:3]) or second_pain.name.lower()
     default_actions = [
-        "Show an itemized pre-order fee preview (DP, CDSL, GST, stamp duty) before order/sell confirmation.",
-        "Add an in-app contract note & fee glossary tooltip linking 'Zero AMC' vs. statutory/DP charges.",
-        "Improve AI-to-human support handoff and live order/T-PIN latency alerts during peak market hours.",
+        f"Disclose {fee.issue_title.lower()} clearly before order confirmation and in ledger summaries.",
+        f"Audit and resolve top {top_pain.name.lower()} friction drivers ({kw1}).",
+        f"Streamline {second_pain.name.lower()} workflows and customer guidance ({kw2}).",
     ]
 
     observation = default_observation
@@ -179,10 +181,21 @@ def generate_fee_explainer(
     api_key: str | None = None,
     model: str | None = None,
 ) -> FeeExplainer:
-    """Generate a <=6-bullet neutral Fee Explainer grounded in official Groww docs."""
+    """Generate a <=6-bullet neutral Fee Explainer grounded dynamically in official Groww docs."""
     today = report_date or date.today().isoformat()
     fee_issue = intelligence.identified_fee_issue
-    kb = get_fee_knowledge(fee_issue.fee_category)
+    retrieval_query = " ".join(
+        [
+            fee_issue.issue_title,
+            fee_issue.summary,
+            *[q.quote for q in fee_issue.supporting_quotes],
+        ]
+    )
+    kb = retrieve_fee_knowledge(
+        query=retrieval_query,
+        fee_category=fee_issue.fee_category,
+        top_k=6,
+    )
 
     bullets = list(kb["verified_facts"][:6])
     source_links = list(kb["official_links"][:2])
@@ -198,8 +211,9 @@ def generate_fee_explainer(
             {
                 "identified_fee_confusion": fee_issue.issue_title,
                 "user_confusion_summary": fee_issue.summary,
+                "sample_user_confusion_quotes": [q.quote for q in fee_issue.supporting_quotes],
                 "verified_facts": kb["verified_facts"],
-                "instructions": "Return 5 to 6 concise, neutral, customer-ready bullet points directly addressing the confusion.",
+                "instructions": "Return 5 to 6 concise, neutral, customer-ready bullet points directly addressing the user confusion.",
                 "json_schema": {"bullets": ["string"]},
             },
             ensure_ascii=False,
@@ -250,6 +264,7 @@ def build_email_draft_payload(
     pulse: WeeklyProductPulse,
     explainer: FeeExplainer,
     recipients: list[str] | None = None,
+    intelligence: ReviewIntelligenceResult | None = None,
 ) -> EmailDraftPayload:
     """Build Recipients, Subject, and Body for MCP create_email_draft (no auto-send)."""
     target_recipients = recipients or [
@@ -257,10 +272,16 @@ def build_email_draft_payload(
         "support-ops@groww-pulse.local",
     ]
     subject = f"Weekly Product Pulse + Customer Clarification — {explainer.identified_fee_issue}"
+    scope_line = (
+        f"Below is the Voice of Customer product brief covering {intelligence.total_reviews:,} public reviews "
+        f"({intelligence.date_range_start} to {intelligence.date_range_end}), alongside the updated support fee snippet."
+        if intelligence
+        else "Below is this week's Voice of Customer product brief alongside the updated support fee clarification snippet."
+    )
     body = "\n\n".join(
         [
             "Team,",
-            "Below is this week's Voice of Customer product brief alongside the updated support fee clarification snippet.",
+            scope_line,
             "---",
             pulse.markdown,
             "---",

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.intelligence import load_reviews_csv
-from src.knowledge_base import get_fee_knowledge
+from src.knowledge_base import ALL_OFFICIAL_FACTS_TEXT, get_fee_knowledge
 from src.models import (
     DashboardSynthesis,
     EvalMetric,
@@ -108,7 +108,7 @@ def _eval_explainer_groundedness(
     explainer: FeeExplainer,
 ) -> EvalMetric:
     kb = get_fee_knowledge(intel.identified_fee_issue.fee_category)
-    kb_corpus = " ".join(kb["verified_facts"]).lower()
+    kb_corpus = f"{ALL_OFFICIAL_FACTS_TEXT} {' '.join(kb['verified_facts'])}".lower()
     bullets_text = " ".join(explainer.bullets)
     figures = FEE_FIGURE_RE.findall(bullets_text)
     if not figures:
