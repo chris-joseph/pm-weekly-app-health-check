@@ -13,10 +13,11 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from src.llm_client import LLMConfig, chat_json, resolve_llm_config
 from src.models import (
+    CurrentWeekSnapshot,
     FeeBreakdownItem,
     FeeIssue,
     ReviewIntelligenceResult,
@@ -391,6 +392,8 @@ def _refine_with_llm(
 ) -> ReviewIntelligenceResult:
     """Optionally enrich theme descriptions & fee-issue synthesis via LLM while preserving verified quotes/counts."""
     sample_fee_quotes = [q.quote for q in result.identified_fee_issue.supporting_quotes]
+    cw_fee_dump = result.current_week.identified_fee_issue.model_dump() if result.current_week else None
+    cw_fee_quotes = [q.quote for q in result.current_week.identified_fee_issue.supporting_quotes] if result.current_week else []
     system_prompt = (
         "You are a senior Product Analyst analyzing real customer reviews for Groww (Indian investing & Mutual Fund/ELSS app). "
         "Return strict JSON only. Do not invent numbers or quotes."
@@ -401,10 +404,14 @@ def _refine_with_llm(
             "top_3_themes": [t.model_dump() for t in result.top_3_themes],
             "detected_fee_issue": result.identified_fee_issue.model_dump(),
             "sample_fee_quotes": sample_fee_quotes,
+            "current_week_fee_issue": cw_fee_dump,
+            "current_week_fee_quotes": cw_fee_quotes,
             "required_json_schema": {
                 "theme_descriptions": {"<theme_id>": "1 concise sentence"},
                 "fee_issue_title": "concise title (<=12 words)",
                 "fee_issue_summary": "2 concise factual sentences grounded in the quotes",
+                "current_week_fee_title": "concise title for current week fee signal (<=12 words)",
+                "current_week_fee_summary": "2 concise factual sentences grounded in current_week_fee_quotes",
             },
         },
         ensure_ascii=False,
@@ -412,16 +419,22 @@ def _refine_with_llm(
     try:
         parsed = chat_json(system_prompt, user_prompt, llm_config)
         desc_map = parsed.get("theme_descriptions") or {}
-        for theme in result.themes:
-            if theme.theme_id in desc_map and isinstance(desc_map[theme.theme_id], str):
-                theme.description = desc_map[theme.theme_id].strip()
-        for theme in result.top_3_themes:
-            if theme.theme_id in desc_map and isinstance(desc_map[theme.theme_id], str):
-                theme.description = desc_map[theme.theme_id].strip()
+        theme_lists = [result.themes, result.top_3_themes]
+        if result.current_week is not None:
+            theme_lists.extend([result.current_week.themes, result.current_week.top_3_themes])
+        for theme_list in theme_lists:
+            for theme in theme_list:
+                if theme.theme_id in desc_map and isinstance(desc_map[theme.theme_id], str):
+                    theme.description = desc_map[theme.theme_id].strip()
         if parsed.get("fee_issue_title"):
             result.identified_fee_issue.issue_title = str(parsed["fee_issue_title"]).strip()
         if parsed.get("fee_issue_summary"):
             result.identified_fee_issue.summary = str(parsed["fee_issue_summary"]).strip()
+        if result.current_week is not None:
+            if parsed.get("current_week_fee_title"):
+                result.current_week.identified_fee_issue.issue_title = str(parsed["current_week_fee_title"]).strip()
+            if parsed.get("current_week_fee_summary"):
+                result.current_week.identified_fee_issue.summary = str(parsed["current_week_fee_summary"]).strip()
         result.mode = f"llm+deterministic ({llm_config.provider}:{llm_config.model})"
     except Exception:
         # Keep deterministic result intact if LLM call fails
@@ -430,7 +443,7 @@ def _refine_with_llm(
 
 
 def _compute_weekly_trends(records: list[dict[str, Any]]) -> list[WeeklyTrendPoint]:
-    """Aggregate weekly review volume, average rating, negative count, and fee mentions."""
+    """Aggregate weekly review volume, average rating, Happy (4-5*) vs Sad (1-2*) sentiment, and fee mentions."""
     buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
     fee_rx = THEME_SPECS[1]["pattern"]
     for rec in records:
@@ -448,13 +461,22 @@ def _compute_weekly_trends(records: list[dict[str, Any]]) -> list[WeeklyTrendPoi
     points: list[WeeklyTrendPoint] = []
     for label in sorted(buckets):
         items = buckets[label]
+        total_w = len(items)
         ratings = [r["rating"] for r in items]
+        happy_cnt = sum(1 for r in ratings if r >= 4)
+        sad_cnt = sum(1 for r in ratings if r <= 2)
+        neutral_cnt = sum(1 for r in ratings if r == 3)
         points.append(
             WeeklyTrendPoint(
                 week_label=label,
-                review_count=len(items),
-                avg_rating=round(sum(ratings) / len(ratings), 2),
-                negative_count=sum(1 for r in ratings if r <= 2),
+                review_count=total_w,
+                avg_rating=round(sum(ratings) / total_w, 2),
+                happy_count=happy_cnt,
+                sad_count=sad_cnt,
+                neutral_count=neutral_cnt,
+                happy_pct=round((happy_cnt / total_w) * 100, 1),
+                sad_pct=round((sad_cnt / total_w) * 100, 1),
+                negative_count=sad_cnt,
                 fee_mentions=sum(1 for r in items if fee_rx.search(r["review_text"])),
             )
         )
@@ -483,26 +505,41 @@ def _compute_fee_breakdown(records: list[dict[str, Any]]) -> list[FeeBreakdownIt
     return items
 
 
-def analyze_reviews(
-    csv_path: str | Path,
-    provider: str | None = None,
-    api_key: str | None = None,
-    model: str | None = None,
-) -> ReviewIntelligenceResult:
-    """Run Step 1 Review Intelligence Layer on a public reviews CSV."""
-    records = load_reviews_csv(csv_path)
-    assignments = _assign_themes_hybrid(records)
-    texts = [r["review_text"] for r in records]
+def _sentiment_stats(records: list[dict[str, Any]]) -> tuple[int, int, int, float, float, float]:
+    """Return (happy_4_5, sad_1_2, neutral_3, happy_pct, sad_pct, avg_rating) for a slice."""
+    total = len(records)
+    if total == 0:
+        return 0, 0, 0, 0.0, 0.0, 0.0
+    ratings = [r["rating"] for r in records]
+    happy = sum(1 for r in ratings if r >= 4)
+    sad = sum(1 for r in ratings if r <= 2)
+    neutral = sum(1 for r in ratings if r == 3)
+    return (
+        happy,
+        sad,
+        neutral,
+        round((happy / total) * 100, 1),
+        round((sad / total) * 100, 1),
+        round(sum(ratings) / total, 2),
+    )
 
+
+def _build_slice_summary(
+    slice_records: list[dict[str, Any]],
+    slice_assignments: list[str],
+    quote_count: int = 3,
+) -> tuple[list[ThemeCluster], list[ThemeCluster], list[UserQuote], FeeIssue]:
+    """Compute clustered themes, top 3 themes, verified verbatim quotes, and dominant fee issue for any slice."""
+    texts = [r["review_text"] for r in slice_records]
     grouped: dict[str, list[int]] = defaultdict(list)
-    for idx, tid in enumerate(assignments):
+    for idx, tid in enumerate(slice_assignments):
         grouped[tid].append(idx)
 
-    total = len(records)
+    total = len(slice_records)
     spec_by_id = {s["theme_id"]: s for s in THEME_SPECS}
     clusters: list[ThemeCluster] = []
     for tid, indices in grouped.items():
-        ratings = [records[i]["rating"] for i in indices]
+        ratings = [slice_records[i]["rating"] for i in indices]
         neg_cnt = sum(1 for r in ratings if r <= 2)
         spec = spec_by_id[tid]
         clusters.append(
@@ -520,24 +557,125 @@ def analyze_reviews(
 
     clusters.sort(key=lambda c: c.review_count, reverse=True)
     clusters = clusters[:5]
-
     top_3 = clusters[:3]
     top_theme_ids = [t.theme_id for t in top_3]
 
     quotes = _pick_informative_quotes(
-        records=records,
-        assignments=assignments,
+        records=slice_records,
+        assignments=slice_assignments,
         top_theme_ids=top_theme_ids,
         fee_pattern=THEME_SPECS[1]["pattern"],
-        count=3,
+        count=min(quote_count, len(slice_records)),
     )
-
     raw_text_set = set(texts)
     for q in quotes:
         if q.quote not in raw_text_set:
             raise AssertionError(f"Extracted quote failed verbatim CSV verification: {q.review_id}")
 
-    fee_issue = _detect_fee_issue(records, assignments)
+    fee_issue = _detect_fee_issue(slice_records, slice_assignments)
+    return clusters, top_3, quotes, fee_issue
+
+
+def _parse_record_date(rec: dict[str, Any]) -> datetime | None:
+    dt_str = (rec.get("date") or "")[:10]
+    if not dt_str:
+        return None
+    try:
+        return datetime.strptime(dt_str, "%Y-%m-%d")
+    except ValueError:
+        return None
+
+
+def _build_current_week_snapshot(
+    records: list[dict[str, Any]],
+    assignments: list[str],
+) -> CurrentWeekSnapshot:
+    """Slice the latest 7-day window (with tiny-dataset fallback) and compute WoW sentiment deltas."""
+    parsed_dates = [_parse_record_date(r) for r in records]
+    valid_dates = [dt for dt in parsed_dates if dt is not None]
+
+    prior_records: list[dict[str, Any]] = []
+    if valid_dates:
+        max_dt = max(valid_dates)
+        cutoff_dt = max_dt - timedelta(days=6)
+        prior_start = cutoff_dt - timedelta(days=7)
+        prior_end = cutoff_dt - timedelta(days=1)
+
+        curr_indices = [i for i, dt in enumerate(parsed_dates) if dt is not None and cutoff_dt <= dt <= max_dt]
+        prior_indices = [i for i, dt in enumerate(parsed_dates) if dt is not None and prior_start <= dt <= prior_end]
+
+        # Sparse/sample CSV fallback: use latest min(N, 25) reviews if <15 reviews fell in the 7-day calendar window
+        if len(curr_indices) < 15 and len(records) > len(curr_indices):
+            sorted_idx = sorted(range(len(records)), key=lambda i: records[i].get("date") or "", reverse=True)
+            curr_indices = sorted_idx[: min(len(records), 25)]
+            prior_indices = []
+            curr_dates = sorted((records[i].get("date") or "")[:10] for i in curr_indices if records[i].get("date"))
+            start_str = curr_dates[0] if curr_dates else ""
+            end_str = curr_dates[-1] if curr_dates else ""
+        else:
+            start_str = cutoff_dt.strftime("%Y-%m-%d")
+            end_str = max_dt.strftime("%Y-%m-%d")
+        prior_records = [records[i] for i in prior_indices]
+    else:
+        curr_indices = list(range(min(len(records), 25)))
+        start_str = ""
+        end_str = ""
+
+    curr_records = [records[i] for i in curr_indices]
+    curr_assignments = [assignments[i] for i in curr_indices]
+
+    cw_clusters, cw_top_3, cw_quotes, cw_fee_issue = _build_slice_summary(
+        curr_records, curr_assignments, quote_count=3
+    )
+    happy_cnt, sad_cnt, neutral_cnt, happy_pct, sad_pct, avg_rating = _sentiment_stats(curr_records)
+
+    if prior_records:
+        _, _, _, p_happy_pct, p_sad_pct, p_avg = _sentiment_stats(prior_records)
+        wow_vol = len(curr_records) - len(prior_records)
+        wow_rating = round(avg_rating - p_avg, 2)
+        wow_happy_pct = round(happy_pct - p_happy_pct, 1)
+        wow_sad_pct = round(sad_pct - p_sad_pct, 1)
+    else:
+        wow_vol = 0
+        wow_rating = 0.0
+        wow_happy_pct = 0.0
+        wow_sad_pct = 0.0
+
+    return CurrentWeekSnapshot(
+        start_date=start_str,
+        end_date=end_str,
+        total_reviews=len(curr_records),
+        avg_rating=avg_rating,
+        happy_count=happy_cnt,
+        sad_count=sad_cnt,
+        neutral_count=neutral_cnt,
+        happy_pct=happy_pct,
+        sad_pct=sad_pct,
+        wow_volume_delta=wow_vol,
+        wow_rating_delta=wow_rating,
+        wow_happy_pct_delta=wow_happy_pct,
+        wow_sad_pct_delta=wow_sad_pct,
+        themes=cw_clusters,
+        top_3_themes=cw_top_3,
+        extracted_quotes=cw_quotes,
+        identified_fee_issue=cw_fee_issue,
+    )
+
+
+def analyze_reviews(
+    csv_path: str | Path,
+    provider: str | None = None,
+    api_key: str | None = None,
+    model: str | None = None,
+) -> ReviewIntelligenceResult:
+    """Run Step 1 Review Intelligence Layer on a public reviews CSV."""
+    records = load_reviews_csv(csv_path)
+    assignments = _assign_themes_hybrid(records)
+    total = len(records)
+    spec_by_id = {s["theme_id"]: s for s in THEME_SPECS}
+
+    clusters, top_3, quotes, fee_issue = _build_slice_summary(records, assignments, quote_count=3)
+    current_week = _build_current_week_snapshot(records, assignments)
     weekly_trends = _compute_weekly_trends(records)
     fee_breakdown = _compute_fee_breakdown(records)
 
@@ -579,6 +717,7 @@ def analyze_reviews(
         rating_distribution=rating_dist,
         fee_breakdown=fee_breakdown,
         recent_reviews=recent_reviews,
+        current_week=current_week,
     )
 
     llm_cfg = resolve_llm_config(provider_override=provider, api_key_override=api_key, model_override=model)

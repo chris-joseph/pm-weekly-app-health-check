@@ -37,6 +37,11 @@ class WeeklyTrendPoint(BaseModel):
     week_label: str
     review_count: int
     avg_rating: float
+    happy_count: int = 0
+    sad_count: int = 0
+    neutral_count: int = 0
+    happy_pct: float = 0.0
+    sad_pct: float = 0.0
     negative_count: int
     fee_mentions: int
 
@@ -57,6 +62,26 @@ class ReviewSampleItem(BaseModel):
     review_text: str
 
 
+class CurrentWeekSnapshot(BaseModel):
+    start_date: str
+    end_date: str
+    total_reviews: int
+    avg_rating: float
+    happy_count: int
+    sad_count: int
+    neutral_count: int
+    happy_pct: float
+    sad_pct: float
+    wow_volume_delta: int = 0
+    wow_rating_delta: float = 0.0
+    wow_happy_pct_delta: float = 0.0
+    wow_sad_pct_delta: float = 0.0
+    themes: list[ThemeCluster] = Field(..., max_length=5)
+    top_3_themes: list[ThemeCluster] = Field(..., min_length=1, max_length=3)
+    extracted_quotes: list[UserQuote] = Field(..., min_length=1, max_length=3)
+    identified_fee_issue: FeeIssue
+
+
 class ReviewIntelligenceResult(BaseModel):
     dataset_path: str
     total_reviews: int
@@ -68,6 +93,7 @@ class ReviewIntelligenceResult(BaseModel):
     top_3_themes: list[ThemeCluster] = Field(..., min_length=1, max_length=3)
     extracted_quotes: list[UserQuote] = Field(..., min_length=3, max_length=3)
     identified_fee_issue: FeeIssue
+    current_week: CurrentWeekSnapshot | None = None
     weekly_trends: list[WeeklyTrendPoint] = Field(default_factory=list)
     rating_distribution: dict[str, int] = Field(default_factory=dict)
     fee_breakdown: list[FeeBreakdownItem] = Field(default_factory=list)

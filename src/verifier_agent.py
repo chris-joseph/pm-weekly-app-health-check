@@ -110,7 +110,12 @@ def verify_workflow_outputs(
     # Optional LLM semantic review when provider key is active and deterministic checks passed
     from src.knowledge_base import get_fee_knowledge
 
-    kb_entry = get_fee_knowledge(intelligence.identified_fee_issue.fee_category)
+    active_fee = (
+        intelligence.current_week.identified_fee_issue
+        if intelligence.current_week is not None
+        else intelligence.identified_fee_issue
+    )
+    kb_entry = get_fee_knowledge(active_fee.fee_category)
     llm_cfg = resolve_llm_config(provider_override=provider, api_key_override=api_key, model_override=model)
     if deterministic_passed and llm_cfg is not None:
         system_prompt = (
@@ -122,7 +127,7 @@ def verify_workflow_outputs(
         )
         user_prompt = json.dumps(
             {
-                "identified_fee_confusion": intelligence.identified_fee_issue.issue_title,
+                "identified_fee_confusion": active_fee.issue_title,
                 "verified_facts_source": kb_entry["verified_facts"],
                 "weekly_pulse": pulse.markdown,
                 "fee_explainer": explainer.markdown,

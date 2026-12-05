@@ -1,19 +1,19 @@
-**Weekly Product Pulse (2026-12-05)** | 3049 reviews (2026-09-16 to 2026-12-03)
+**Weekly Product Pulse (2026-12-05)** | Last 7 days: 243 reviews (2026-11-27 to 2026-12-03) | Happy 64.6% · Sad 31.3%
 
-**Top Themes**
-- **Clean UI & Beginner Investing Experience**: 1793 (58.8%, avg 4.74★)
-- **App Reliability, Glitches & Order Execution**: 526 (17.3%, avg 2.09★)
-- **Customer Support & Platform Trust**: 277 (9.1%, avg 1.53★)
+**Top Themes (This Week)**
+- **Clean UI & Beginner Investing Experience**: 143 (58.8%, avg 4.75★)
+- **App Reliability, Glitches & Order Execution**: 38 (15.6%, avg 2.32★)
+- **Customer Support & Platform Trust**: 23 (9.5%, avg 1.52★)
 
-**User Quotes**
-- (1★) "One of the worst trading platforms! Groww charges MTF interest yet keeps sending confusing square-off warnings despite sufficient..."
-- (1★) "Worst app. while selling Jio shares, it took 7 mins to load tpin option with superfast internet connection..."
-- (5★) "Been using Groww for my mutual fund SIPs and stock investments, and the experience has been super smooth..."
+**User Quotes (This Week)**
+- (1★) "why groww does not implement the same tradingview,screener similar functionality with minimum fees for their customers,as we are..."
+- (1★) "app is good. but customer service is worst. taking 25 minutes to join to agent even didn't pick..."
+- (4★) "App Is Multifunctional .. Only Watch List is Small... Plz Increase the capacity of watch List... jst i..."
 
 **Key Observation**
-Clean UI & Beginner Investing Experience leads volume (58.8%, 4.74★), while App Reliability, Glitches & Order Execution (350 negative, 2.09★) and Unexpected DP & Post-Trade Deductions vs 'Free/Zero AMC' Expectations (24/27 negative mentions) represent the primary friction this period.
+Happy share dipped 1.8pp while Sad rose 3.7pp, driven by app reliability/execution friction (38 reviews, 2.32 avg) and support/trust complaints (23 reviews, 1.52 avg) despite strong UI praise.
 
 **3 Product Actions**
-1. Disclose unexpected dp & post-trade deductions vs 'free/zero amc' expectations clearly before order confirmation and in ledger summaries.
-2. Audit and resolve top app reliability, glitches & order execution friction drivers (chart, option, update).
-3. Streamline customer support & platform trust workflows and customer guidance (support, customer, service).
+1. Fix login/OTP and chart lag; add real-time order execution status indicators.
+2. Reduce support wait times; replace chatbot-first flow with faster human escalation.
+3. Expand watchlist capacity and clarify brokerage fees on small/F&O orders.

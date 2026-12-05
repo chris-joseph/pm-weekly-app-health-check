@@ -146,8 +146,71 @@ function destroyChart(key) {
 }
 
 function renderCharts(intel) {
-  destroyChart("weekly");
+  destroyChart("happySad");
   const weekly = intel.weekly_trends || [];
+  charts.happySad = new Chart(document.getElementById("happySadTrendChart"), {
+    data: {
+      labels: weekly.map((w) => w.week_label),
+      datasets: [
+        {
+          type: "line",
+          label: "Happy Share (4–5★ %)",
+          data: weekly.map((w) => w.happy_pct ?? 0),
+          borderColor: "#00b386",
+          backgroundColor: "rgba(0, 179, 134, 0.14)",
+          fill: true,
+          tension: 0.3,
+          yAxisID: "yPct",
+        },
+        {
+          type: "line",
+          label: "Sad Share (1–2★ %)",
+          data: weekly.map((w) => w.sad_pct ?? 0),
+          borderColor: "#ef4444",
+          backgroundColor: "rgba(239, 68, 68, 0.10)",
+          fill: true,
+          tension: 0.3,
+          yAxisID: "yPct",
+        },
+        {
+          type: "bar",
+          label: "Happy Count (4–5★)",
+          data: weekly.map((w) => w.happy_count ?? 0),
+          backgroundColor: "rgba(16, 185, 129, 0.25)",
+          borderRadius: 4,
+          yAxisID: "yCnt",
+        },
+        {
+          type: "bar",
+          label: "Sad Count (1–2★)",
+          data: weekly.map((w) => w.sad_count ?? w.negative_count ?? 0),
+          backgroundColor: "rgba(239, 68, 68, 0.25)",
+          borderRadius: 4,
+          yAxisID: "yCnt",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        yPct: {
+          min: 0,
+          max: 100,
+          position: "left",
+          title: { display: true, text: "Sentiment Share (%)" },
+        },
+        yCnt: {
+          beginAtZero: true,
+          position: "right",
+          grid: { drawOnChartArea: false },
+          title: { display: true, text: "Weekly Count" },
+        },
+      },
+    },
+  });
+
+  destroyChart("weekly");
   charts.weekly = new Chart(document.getElementById("weeklyTrendChart"), {
     data: {
       labels: weekly.map((w) => w.week_label),
@@ -297,6 +360,57 @@ function renderReviewsTable() {
     .join("");
 }
 
+function formatDelta(val, suffix = "") {
+  if (!val) return `0${suffix} WoW`;
+  const sign = val > 0 ? "+" : "";
+  return `${sign}${val}${suffix} WoW`;
+}
+
+function renderCurrentWeekSection(cw) {
+  const section = document.getElementById("currentWeekSection");
+  if (!section || !cw) {
+    if (section) section.style.display = "none";
+    return;
+  }
+  section.style.display = "";
+  document.getElementById("cwDateRange").textContent = `${cw.start_date} to ${cw.end_date}`;
+  document.getElementById("cwTotalReviews").textContent = cw.total_reviews.toLocaleString();
+  document.getElementById("cwVolumeDelta").textContent = `${formatDelta(cw.wow_volume_delta)} vs prior week`;
+  document.getElementById("cwHappyPct").textContent = `${cw.happy_pct}%`;
+  document.getElementById("cwHappySub").textContent = `${cw.happy_count} happy (${formatDelta(cw.wow_happy_pct_delta, " pts")})`;
+  document.getElementById("cwSadPct").textContent = `${cw.sad_pct}%`;
+  document.getElementById("cwSadSub").textContent = `${cw.sad_count} sad (${formatDelta(cw.wow_sad_pct_delta, " pts")})`;
+  document.getElementById("cwAvgRating").textContent = `${cw.avg_rating} ★ (${formatDelta(cw.wow_rating_delta, "★")})`;
+  document.getElementById("cwTopFeeTitle").textContent =
+    `${cw.identified_fee_issue.issue_title} (${cw.identified_fee_issue.negative_mention_count}/${cw.identified_fee_issue.mention_count} neg)`;
+
+  document.getElementById("cwThemesList").innerHTML = (cw.top_3_themes || [])
+    .map(
+      (t) => `
+      <div class="item-card">
+        <div class="item-card-head">
+          <span class="item-card-title">${escapeHtml(t.name)}</span>
+          <span class="item-card-meta">${t.review_count} (${t.share_pct}%) · ${t.avg_rating}★</span>
+        </div>
+        <p class="item-card-summary">${escapeHtml(t.description)}</p>
+      </div>`
+    )
+    .join("");
+
+  document.getElementById("cwQuotesList").innerHTML = (cw.extracted_quotes || [])
+    .map(
+      (q) => `
+      <div class="item-card">
+        <div class="item-card-head">
+          <span class="badge ${q.rating <= 2 ? "badge-red" : q.rating >= 4 ? "badge-green" : "badge-warn"}">${q.rating}★</span>
+          <span class="item-card-meta">${escapeHtml(q.date.slice(0, 10))} · ${escapeHtml(q.theme)}</span>
+        </div>
+        <blockquote class="item-card-quote">"${escapeHtml(q.quote)}"</blockquote>
+      </div>`
+    )
+    .join("");
+}
+
 function renderDashboard(data) {
   activeRunState = data;
   const intel = data.intelligence;
@@ -323,6 +437,13 @@ function renderDashboard(data) {
   document.getElementById("statFeeTitle").textContent = intel.identified_fee_issue.issue_title;
   document.getElementById("statNegShare").textContent = `${negPct}%`;
   document.getElementById("statNegCount").textContent = `${negTotal.toLocaleString()} reviews rated 1–2★`;
+
+  renderCurrentWeekSection(intel.current_week);
+  const dispatchHint = document.getElementById("dispatchScopeHint");
+  if (dispatchHint && intel.current_week) {
+    dispatchHint.textContent =
+      `Scoped strictly to this week (${intel.current_week.start_date} to ${intel.current_week.end_date}, ${intel.current_week.total_reviews} reviews) — synced to internal notes and staged as an email draft below.`;
+  }
 
   const vPill = document.getElementById("verifierPill");
   vPill.textContent = verifier.approved

@@ -1,6 +1,6 @@
 To: product-team@groww-pulse.local, support-ops@groww-pulse.local
-Subject: Weekly Product Pulse + Customer Clarification =?utf-8?b?4oCU?=
- Unexpected DP & Post-Trade Deductions vs 'Free/Zero AMC' Expectations
+Subject: Weekly Product Pulse (2026-11-27 to 2026-12-03) =?utf-8?b?4oCU?=
+ Brokerage Fees on Small Orders & F&O Trades
 X-Draft-Status: DRAFT-ONLY-NOT-SENT
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: quoted-printable
@@ -8,69 +8,69 @@ MIME-Version: 1.0
 
 Team,
 
-Below is the Voice of Customer product brief covering 3,049 public reviews (2=
-026-09-16 to 2026-12-03), alongside the updated support fee snippet.
+Below is this week's Voice of Customer brief covering 243 reviews from the la=
+st 7 days (2026-11-27 to 2026-12-03 =E2=80=94 64.6% Happy 4=E2=80=935=E2=98=
+=85, 31.3% Sad 1=E2=80=932=E2=98=85), alongside the updated support fee snipp=
+et.
 
 ---
 
-**Weekly Product Pulse (2026-12-05)** | 3049 reviews (2026-09-16 to 2026-12-0=
-3)
+**Weekly Product Pulse (2026-12-05)** | Last 7 days: 243 reviews (2026-11-27 =
+to 2026-12-03) | Happy 64.6% =C2=B7 Sad 31.3%
 
-**Top Themes**
-- **Clean UI & Beginner Investing Experience**: 1793 (58.8%, avg 4.74=E2=98=
+**Top Themes (This Week)**
+- **Clean UI & Beginner Investing Experience**: 143 (58.8%, avg 4.75=E2=98=85)
+- **App Reliability, Glitches & Order Execution**: 38 (15.6%, avg 2.32=E2=98=
 =85)
-- **App Reliability, Glitches & Order Execution**: 526 (17.3%, avg 2.09=E2=98=
-=85)
-- **Customer Support & Platform Trust**: 277 (9.1%, avg 1.53=E2=98=85)
+- **Customer Support & Platform Trust**: 23 (9.5%, avg 1.52=E2=98=85)
 
-**User Quotes**
-- (1=E2=98=85) "One of the worst trading platforms! Groww charges MTF interes=
-t yet keeps sending confusing square-off warnings despite sufficient..."
-- (1=E2=98=85) "Worst app. while selling Jio shares, it took 7 mins to load t=
-pin option with superfast internet connection..."
-- (5=E2=98=85) "Been using Groww for my mutual fund SIPs and stock investment=
-s, and the experience has been super smooth..."
+**User Quotes (This Week)**
+- (1=E2=98=85) "why groww does not implement the same tradingview,screener si=
+milar functionality with minimum fees for their customers,as we are..."
+- (1=E2=98=85) "app is good. but customer service is worst. taking 25 minutes=
+ to join to agent even didn't pick..."
+- (4=E2=98=85) "App Is Multifunctional .. Only Watch List is Small... Plz Inc=
+rease the capacity of watch List... jst i..."
 
 **Key Observation**
-Clean UI & Beginner Investing Experience leads volume (58.8%, 4.74=E2=98=85),=
- while App Reliability, Glitches & Order Execution (350 negative, 2.09=E2=98=
-=85) and Unexpected DP & Post-Trade Deductions vs 'Free/Zero AMC' Expectation=
-s (24/27 negative mentions) represent the primary friction this period.
+Happy share dipped 1.8pp while Sad rose 3.7pp, driven by app reliability/exec=
+ution friction (38 reviews, 2.32 avg) and support/trust complaints (23 review=
+s, 1.52 avg) despite strong UI praise.
 
 **3 Product Actions**
-1. Disclose unexpected dp & post-trade deductions vs 'free/zero amc' expectat=
-ions clearly before order confirmation and in ledger summaries.
-2. Audit and resolve top app reliability, glitches & order execution friction=
- drivers (chart, option, update).
-3. Streamline customer support & platform trust workflows and customer guidan=
-ce (support, customer, service).
+1. Fix login/OTP and chart lag; add real-time order execution status indicato=
+rs.
+2. Reduce support wait times; replace chatbot-first flow with faster human es=
+calation.
+3. Expand watchlist capacity and clarify brokerage fees on small/F&O orders.
 
 ---
 
 ### Support Knowledge Snippet
 
-### Customer Fee Clarification: Unexpected DP & Post-Trade Deductions vs 'Fre=
-e/Zero AMC' Expectations
+### Customer Fee Clarification: Brokerage Fees on Small Orders & F&O Trades
 
-- DP (Depository Participant) charges apply only when selling delivery equity=
- holdings and are =E2=82=B90 on buy; per sell transaction per ISIN, the depos=
-itory fee is =E2=82=B93.50 (male) or =E2=82=B93.25 (female) plus a =E2=82=B91=
-6.50 Groww DP fee, plus 18% GST.
-- Groww charges =E2=82=B90 account opening fee, =E2=82=B90 Demat Annual Maint=
-enance Charge (AMC), and =E2=82=B90 commission on Direct Mutual Funds, includ=
-ing Groww ELSS Tax Saver Fund.
-- Equity delivery, intraday, and F&O orders incur per-order brokerage as publ=
-ished on Groww's pricing schedule, alongside mandatory exchange, SEBI, STT, a=
-nd 18% GST levies documented per trade in the official contract note.
-- 18% GST applies specifically to brokerage, DP charges, exchange transaction=
- charges, SEBI turnover fees, IPFT, DDPI (=E2=82=B9100 + GST), delayed paymen=
-t charges (0.05%/day), and API charges.
-- Orders placed via UPI Mandate balance incur 1% equity brokerage without a m=
-aximum cap, delayed payment charges accrue at 0.05% per day (inclusive of GST=
-), and API/DDPI charges appear on the ledger and contract note.
+- Groww charges per-order brokerage on equity delivery, intraday, and F&O ord=
+ers as published on its pricing schedule; each trade also carries mandatory e=
+xchange, SEBI, STT, and 18% GST levies documented in the official contract no=
+te.
+- 18% GST applies to brokerage, DP charges, exchange transaction charges, SEB=
+I turnover fees, IPFT, DDPI (=E2=82=B9100 + GST), delayed payment charges (0.=
+05%/day), and API charges.
+- DP charges apply only when selling delivery equity holdings (=E2=82=B90 on =
+buy): per sell transaction per ISIN, the depository fee is =E2=82=B93.50 (mal=
+e) or =E2=82=B93.25 (female) plus a =E2=82=B916.50 Groww DP fee, plus 18% GST.
 - Margin Trading Facility (MTF) orders incur 0.1% per-order brokerage plus 14=
 .95% p.a. interest on the funded amount, and intraday-to-MTF conversions carr=
 y 0.1% per-order MTF buy brokerage.
+- Orders placed via UPI Mandate balance incur 1% equity brokerage without a m=
+aximum cap, and delayed payment charges accrue at 0.05% per day (inclusive of=
+ GST).
+- Statutory and exchange levies apply per executed order: STT (0.1% buy/sell =
+on equity delivery; 0.025% sell on intraday), Stamp Duty (0.015% equity buy; =
+0.003% intraday buy; 0.005% mutual fund purchase), NSE/BSE Exchange Transacti=
+on Charges (NSE 0.00297%, BSE 0.00375%), SEBI Turnover Charge (0.0001%), and =
+IPFT (0.0001%).
 
 **Official Sources**
 - Official Source 1: https://groww.in/pricing

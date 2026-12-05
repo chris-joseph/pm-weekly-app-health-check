@@ -646,6 +646,28 @@ body {
   background: #ffffff;
 }
 
+.stat-val.happy { color: var(--accent-dark); }
+.stat-val.sad { color: var(--danger); }
+
+.cw-subgrid {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.subpanel-title {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chart-wide {
+  grid-column: 1 / -1;
+}
+
 .email-textarea {
   width: 100%;
   height: 360px;

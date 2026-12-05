@@ -112,6 +112,51 @@
         </div>
       </section>
 
+      <!-- Current Week Snapshot (Last 7 Days) -->
+      <section class="section-block" id="currentWeekSection">
+        <div class="card">
+          <div class="section-header compact">
+            <div>
+              <h3>Current Week Snapshot (Last 7 Days)</h3>
+              <p class="muted-hint">Happy (4–5★) vs. Sad (1–2★) performance and top weekly signals compared against the prior 7 days.</p>
+            </div>
+            <span id="cwDateRange" class="badge badge-soft">—</span>
+          </div>
+          <div class="kpi-strip">
+            <div class="stat-box">
+              <span class="stat-label">This Week Reviews</span>
+              <strong id="cwTotalReviews" class="stat-val">—</strong>
+              <span id="cwVolumeDelta" class="stat-sub">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Happy Users (4–5★)</span>
+              <strong id="cwHappyPct" class="stat-val happy">—</strong>
+              <span id="cwHappySub" class="stat-sub">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Sad Users (1–2★)</span>
+              <strong id="cwSadPct" class="stat-val sad">—</strong>
+              <span id="cwSadSub" class="stat-sub">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">This Week Rating &amp; Fee Friction</span>
+              <strong id="cwAvgRating" class="stat-val">—</strong>
+              <span id="cwTopFeeTitle" class="stat-sub">—</span>
+            </div>
+          </div>
+          <div class="grid-2 cw-subgrid">
+            <div>
+              <h4 class="subpanel-title">Top Themes This Week</h4>
+              <div id="cwThemesList" class="stack-list"></div>
+            </div>
+            <div>
+              <h4 class="subpanel-title">Verbatim Voices This Week</h4>
+              <div id="cwQuotesList" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Projected Business Impact -->
       <section class="section-block">
         <div class="section-header">
@@ -125,9 +170,13 @@
       <section class="section-block">
         <div class="section-header">
           <h3>Trends &amp; Breakdowns</h3>
-          <span class="muted-hint">Weekly velocity, feedback drivers, rating distribution, and charge mix</span>
+          <span class="muted-hint">Multi-week Happy vs. Sad sentiment trends, velocity, drivers, ratings, and charge mix</span>
         </div>
         <div class="grid-2">
+          <div class="card chart-card chart-wide">
+            <h4>Happy (4–5★) vs. Sad (1–2★) Weekly Sentiment Trend</h4>
+            <div class="chart-wrap"><canvas id="happySadTrendChart"></canvas></div>
+          </div>
           <div class="card chart-card">
             <h4>Weekly Review Volume &amp; Average Rating</h4>
             <div class="chart-wrap"><canvas id="weeklyTrendChart"></canvas></div>
@@ -172,7 +221,7 @@
         <div class="grid-2">
           <div class="card">
             <div class="section-header compact">
-              <h3>Internal Product Brief</h3>
+              <h3>Internal Product Brief (This Week Only)</h3>
               <span id="pulseWordBadge" class="muted-hint">—</span>
             </div>
             <div id="pulseContent" class="prose-box"></div>
@@ -256,8 +305,8 @@
         <div class="card email-dispatch-card">
           <div class="section-header">
             <div>
-              <h3>Distribution &amp; Email Dispatch</h3>
-              <p class="muted-hint">Synced to internal notes and staged as an email draft. Send directly to stakeholders below.</p>
+              <h3>Distribution &amp; Email Dispatch (This Week Only)</h3>
+              <p id="dispatchScopeHint" class="muted-hint">Weekly pulse email covers the latest 7-day window only — synced to internal notes and staged as a draft below.</p>
             </div>
             <div class="mcp-badges">
               <span id="mcpDocBadge" class="badge badge-soft">Notes Log: —</span>

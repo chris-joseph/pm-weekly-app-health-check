@@ -28,6 +28,9 @@ ADVICE_OR_HYPE_RE = re.compile(
 
 def _eval_quote_grounding(intel: ReviewIntelligenceResult) -> EvalMetric:
     quotes = list(intel.extracted_quotes) + list(intel.identified_fee_issue.supporting_quotes)
+    if intel.current_week is not None:
+        quotes.extend(intel.current_week.extracted_quotes)
+        quotes.extend(intel.current_week.identified_fee_issue.supporting_quotes)
     if not quotes:
         return EvalMetric(name="Quote Verbatim Grounding", score=0.0, passed=False, detail="No quotes present.")
 
@@ -63,7 +66,7 @@ def _eval_brief_numerical_faithfulness(
         str(intel.avg_rating),
         str(intel.identified_fee_issue.mention_count),
         str(intel.identified_fee_issue.negative_mention_count),
-        "1", "2", "3", "4", "5",
+        "1", "2", "3", "4", "5", "7",
     }
     for t in intel.themes:
         allowed_nums.update(
@@ -76,6 +79,41 @@ def _eval_brief_numerical_faithfulness(
                 str(t.negative_count),
             }
         )
+    if intel.current_week is not None:
+        cw = intel.current_week
+        allowed_nums.update(
+            {
+                str(cw.total_reviews),
+                f"{cw.total_reviews:,}",
+                str(cw.avg_rating),
+                str(cw.happy_count),
+                str(cw.sad_count),
+                str(cw.neutral_count),
+                str(cw.happy_pct),
+                f"{cw.happy_pct}%",
+                str(cw.sad_pct),
+                f"{cw.sad_pct}%",
+                str(abs(cw.wow_volume_delta)),
+                str(abs(cw.wow_rating_delta)),
+                str(abs(cw.wow_happy_pct_delta)),
+                f"{abs(cw.wow_happy_pct_delta)}%",
+                str(abs(cw.wow_sad_pct_delta)),
+                f"{abs(cw.wow_sad_pct_delta)}%",
+                str(cw.identified_fee_issue.mention_count),
+                str(cw.identified_fee_issue.negative_mention_count),
+            }
+        )
+        for t in cw.themes:
+            allowed_nums.update(
+                {
+                    str(t.review_count),
+                    f"{t.review_count:,}",
+                    str(t.share_pct),
+                    f"{t.share_pct}%",
+                    str(t.avg_rating),
+                    str(t.negative_count),
+                }
+            )
     for k, v in intel.rating_distribution.items():
         allowed_nums.add(str(v))
 
@@ -107,7 +145,8 @@ def _eval_explainer_groundedness(
     intel: ReviewIntelligenceResult,
     explainer: FeeExplainer,
 ) -> EvalMetric:
-    kb = get_fee_knowledge(intel.identified_fee_issue.fee_category)
+    active_fee = intel.current_week.identified_fee_issue if intel.current_week is not None else intel.identified_fee_issue
+    kb = get_fee_knowledge(active_fee.fee_category)
     kb_corpus = f"{ALL_OFFICIAL_FACTS_TEXT} {' '.join(kb['verified_facts'])}".lower()
     bullets_text = " ".join(explainer.bullets)
     figures = FEE_FIGURE_RE.findall(bullets_text)

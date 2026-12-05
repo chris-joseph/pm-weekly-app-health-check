@@ -17,8 +17,11 @@ from src.models import (
 
 
 def _pick_theme_quote(intel: ReviewIntelligenceResult, theme_name: str, prefer_positive: bool) -> str:
-    """Find a real verbatim quote from extracted_quotes or recent_reviews matching a theme."""
-    for q in intel.extracted_quotes:
+    """Find a real verbatim quote from current_week, extracted_quotes, or recent_reviews matching a theme."""
+    quote_pools = list(intel.extracted_quotes)
+    if intel.current_week is not None:
+        quote_pools = list(intel.current_week.extracted_quotes) + quote_pools
+    for q in quote_pools:
         if q.theme == theme_name and ((q.rating >= 4) if prefer_positive else (q.rating <= 3)):
             return q.quote
     candidates = [
@@ -35,7 +38,7 @@ def _pick_theme_quote(intel: ReviewIntelligenceResult, theme_name: str, prefer_p
         neg = [r for r in intel.recent_reviews if r.rating <= 2]
         if neg:
             return max(neg, key=lambda r: len(r.review_text)).review_text
-    return intel.extracted_quotes[0].quote
+    return quote_pools[0].quote
 
 
 def _deterministic_synthesis(
@@ -149,8 +152,15 @@ def _deterministic_synthesis(
         for idx, act in enumerate(pulse.action_ideas[:3])
     ]
 
+    cw = intel.current_week
+    headline = (
+        f"{intel.total_reviews:,} Reviews ({intel.date_range_start}–{intel.date_range_end}) | This Week: {cw.total_reviews} Reviews ({cw.happy_pct}% Happy · {cw.sad_pct}% Sad)"
+        if cw is not None
+        else f"{intel.total_reviews:,} Reviews ({intel.date_range_start}–{intel.date_range_end}) — {fee_issue.issue_title}"
+    )
+
     return DashboardSynthesis(
-        headline=f"{intel.total_reviews:,} Reviews ({intel.date_range_start}–{intel.date_range_end}) — {fee_issue.issue_title}",
+        headline=headline,
         executive_summary=pulse.key_observation,
         synthesis_mode="deterministic",
         kpi_impacts=kpi_impacts,
@@ -181,7 +191,19 @@ def synthesize_dashboard(
     neg_pool = [
         r.review_text for r in intelligence.recent_reviews if r.rating <= 2 and len(r.review_text.split()) >= 10
     ][:10]
-    allowed_quotes = set(pos_pool + neg_pool + [q.quote for q in intelligence.extracted_quotes] + [q.quote for q in intelligence.identified_fee_issue.supporting_quotes])
+    cw_quotes = (
+        [q.quote for q in intelligence.current_week.extracted_quotes]
+        + [q.quote for q in intelligence.current_week.identified_fee_issue.supporting_quotes]
+        if intelligence.current_week is not None
+        else []
+    )
+    allowed_quotes = set(
+        pos_pool
+        + neg_pool
+        + cw_quotes
+        + [q.quote for q in intelligence.extracted_quotes]
+        + [q.quote for q in intelligence.identified_fee_issue.supporting_quotes]
+    )
 
     system_prompt = (
         "You are a Product Operations & Analytics AI Agent for Groww (including Groww Mutual Fund ELSS). "
@@ -193,6 +215,17 @@ def synthesize_dashboard(
             "total_reviews": intelligence.total_reviews,
             "avg_rating": intelligence.avg_rating,
             "date_window": f"{intelligence.date_range_start} to {intelligence.date_range_end}",
+            "current_week": (
+                {
+                    "window": f"{intelligence.current_week.start_date} to {intelligence.current_week.end_date}",
+                    "total_reviews": intelligence.current_week.total_reviews,
+                    "happy_pct": intelligence.current_week.happy_pct,
+                    "sad_pct": intelligence.current_week.sad_pct,
+                    "avg_rating": intelligence.current_week.avg_rating,
+                }
+                if intelligence.current_week is not None
+                else None
+            ),
             "themes": [t.model_dump() for t in intelligence.themes],
             "identified_fee_issue": intelligence.identified_fee_issue.model_dump(),
             "positive_quote_pool": pos_pool,
