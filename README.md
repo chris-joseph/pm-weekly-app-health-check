@@ -24,13 +24,13 @@ An automated Voice of Customer pipeline solves this operational gap by turning u
 
 Groww positions itself around accessible, low-cost investing—**₹0 account opening**, **₹0 Demat AMC**, and **₹0 commission on Direct Mutual Funds** (including **Groww ELSS Tax Saver Fund**, which carries **Nil exit load**, a **3-year statutory lock-in**, and **0.005% purchase stamp duty**).
 
-Analyzing **3,049 real Google Play Store reviews** (`com.nextbillion.groww`, `2026-09-16` to `2026-12-03`) reveals a clear perception-vs-disclosure gap:
+Analyzing **3,049 real Google Play Store reviews** (`com.nextbillion.groww`, `2026-09-16` to `2026-12-03`) reveals both multi-week sentiment patterns and acute weekly shifts:
 
 - **What works:** **58.8%** of reviews (`4.74★` avg) praise the clean UI, beginner-friendly flows, and simple SIP/mutual fund investing.
 - **Where friction builds:** **App Reliability & Order Execution** (`17.3%`, `2.09★`) and **Customer Support & Platform Trust** (`9.1%`, `1.53★`) drive negative sentiment.
-- **Recurring Fee Misunderstanding:** **DP (Depository Participant) & Post-Trade Deductions vs. "Zero AMC" Expectations** (`26` negative post-trade/DP/hidden deduction mentions). Users expecting zero deductions are caught off guard when **DP sell charges** (`₹3.50` male / `₹3.25` female depository + `₹16.50` Groww + `18% GST`), **statutory levies** (STT, stamp duty, Exchange/SEBI fees), or **Demat Restat-SOA/Redemption (`₹20 + GST`)** appear on contract notes.
+- **Current Week Snapshot vs. Multi-Week History:** While the 11-week baseline surfaces cumulative patterns like **DP & Post-Trade Deductions vs. "Zero AMC" Expectations**, slicing the **latest 7-day window** (`2026-11-27` to `2026-12-03`, `243` reviews: **64.6% Happy (4–5★)** vs. **31.3% Sad (1–2★)**) surfaces what changed *this week* (such as **Brokerage Fees on Small Orders & F&O Trades** and WoW Happy/Sad shifts) so Product & Support teams act on fresh weekly signals rather than stale cumulative totals.
 
-This workflow detects that exact confusion from the review stream and generates a neutral, facts-only **Support Knowledge Snippet** grounded in [`https://groww.in/pricing`](https://groww.in/pricing) and [`https://groww.in/help/mutual-funds/order/what-is-exit-load--71`](https://groww.in/help/mutual-funds/order/what-is-exit-load--71).
+This workflow pairs each weekly brief with a neutral, facts-only **Support Knowledge Snippet** grounded in official Groww docs ([`https://groww.in/pricing`](https://groww.in/pricing), [`https://groww.in/help/mutual-funds/order/what-is-exit-load--71`](https://groww.in/help/mutual-funds/order/what-is-exit-load--71)) matching that week's dominant fee confusion.
 
 ---
 
@@ -44,31 +44,34 @@ Every dashboard load (or manual refresh) executes a stateful LangGraph pipeline:
    rate-limited to 3 refreshes per 15 minutes).
         │
         ▼
-[2. Theme Clustering & Fee Signal Detection]
-   Clusters reviews into ≤5 themes, ranks Top 3 themes, extracts 3 verbatim
-   CSV-verified quotes, detects the top fee confusion, and computes weekly trends.
+[2. Multi-Week Clustering, Happy/Sad Trends & Current-Week Slicing]
+   • Clusters multi-week history into ≤5 themes and computes Happy (4–5★) vs.
+     Sad (1–2★) weekly trends across all ISO weeks.
+   • Isolates the Current Week (latest 7 days) with WoW volume, rating, Happy%,
+     and Sad% deltas, top themes, 3 verbatim quotes, and dominant fee issue.
         │
         ▼
-[3. Brief, Support Snippet & Dashboard Synthesis]
-   • Internal Product Brief (≤250 words: themes, quotes, observation, 3 actions)
-   • Support Knowledge Snippet (≤6 neutral bullets, 2 official links, Last checked date)
-   • Dashboard KPIs (Projected Business Impact, Wins vs. Friction, Action Matrix)
+[3. Weekly Brief, Support Snippet & Executive Dashboard Synthesis]
+   • Internal Product Brief (≤250w, THIS WEEK ONLY: weekly themes, quotes, actions)
+   • Support Knowledge Snippet (≤6 neutral bullets grounded in official Groww docs)
+   • Dashboard Cards (Current Week Snapshot, Happy vs. Sad Trends, KPIs, Wins/Issues)
         │
         ▼
 [4. Inline Quality & Groundedness Evals]
-   Scores 6 metrics (Quote Grounding, Brief Numerical Faithfulness, Explainer Fact
-   Groundedness, Neutrality & Non-Advisory, Dashboard Completeness, Cluster Coverage)
-   and writes deliverables/evals_report.json.
+   Scores 6 metrics (Quote Grounding, Brief Numerical Faithfulness across current
+   week metrics, Explainer Fact Groundedness, Neutrality, Dashboard Completeness,
+   Cluster Coverage) and writes deliverables/evals_report.json.
         │
         ▼
 [5. Autonomous Quality & Compliance Verification]
    Verifier Agent checks all budgets, eval pass status, neutral tone, LLM semantic
-   alignment, and mailing list rules before permitting any external write.
+   alignment against the active fee KB, and mailing list rules before any write.
         │
         ▼
-[6. MCP Sync & Email Dispatch]
-   • MCP Server (`stdio`) appends to Notes Log and stages an unsent Email Draft.
-   • Manual Dispatch via Resend (hard-capped at 3 recipients/email & 5 sends/30 mins).
+[6. MCP Sync & Weekly Email Dispatch]
+   • MCP Server (`stdio`) appends this week's pulse to Notes Log & stages Email Draft.
+   • Email Dispatch via Resend sends ONLY this week's 7-day pulse + fee snippet
+     (hard-capped at 3 recipients/email & 5 sends/30 mins).
 ```
 
 ---
@@ -77,13 +80,13 @@ Every dashboard load (or manual refresh) executes a stateful LangGraph pipeline:
 
 | Layer | Technology | Role |
 | :--- | :--- | :--- |
-| **API & Dashboard** | FastAPI, HTML5, CSS3, Chart.js | Serves the interactive Voice of Customer dashboard and REST endpoints |
+| **API & Dashboard** | FastAPI, HTML5, CSS3, Chart.js | Serves Current Week Snapshot, Happy vs. Sad trend charts, explorer, and email dispatch |
 | **Orchestration** | LangGraph (`StateGraph`) + SQLite | Stateful workflow execution, checkpointing, and sliding-window rate limits |
-| **NLP & Intelligence** | `scikit-learn` (TF-IDF), Pydantic v2 | Deterministic clustering, verbatim quote verification, and schema guardrails |
+| **NLP & Intelligence** | `scikit-learn` (TF-IDF), Pydantic v2 | Deterministic clustering, 7-day slicing, verbatim quote verification, and schema guardrails |
 | **LLM Integration** | OpenRouter, Groq, DeepSeek, Gemini, OpenAI | OpenAI-compatible multi-provider synthesis & verification (with offline fallback) |
 | **Evals & Testing** | Custom Eval Suite ([`src/evals.py`](src/evals.py)), `pytest`, `TestClient` | Inline groundedness/faithfulness scoring, golden-set accuracy, and adversarial checks |
 | **Tool Protocol** | Official `mcp` Python SDK (`MCPServer`) | `stdio` MCP tools (`append_to_doc`, `create_email_draft`) |
-| **Email & Data** | Resend REST API, `google-play-scraper` | HTML/text brief dispatch and live Google Play Store review ingestion |
+| **Email & Data** | Resend REST API, `google-play-scraper` | HTML/text weekly brief dispatch and live Google Play Store review ingestion |
 
 ---
 
@@ -96,17 +99,17 @@ cd pm-weekly-app-health-check
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # Optional: add OPENROUTER_API_KEY / GROQ_API_KEY and RESEND_API_KEY
+cp .env.example .env   # Optional: add DEEPSEEK_API_KEY / OPENROUTER_API_KEY / GROQ_API_KEY and RESEND_API_KEY
 
 uvicorn server:app --host 0.0.0.0 --port 8000
 ```
 
-Open **`http://localhost:8000`** — a new run initializes automatically on load, displaying active API key indicators and remaining refresh/send quotas in the UI.
+Open **`http://localhost:8000`** — a new run initializes automatically on load, displaying active API key indicators, Current Week Snapshot, Happy vs. Sad trends, and remaining refresh/send quotas.
 
 ### Tests & Evals
 ```bash
-pytest -v
-python -m src.run_evals   # Golden-set accuracy + adversarial hallucination/tone red-team evals
+python -m pytest -v      # 11 unit, eval, API, rate-limit, and MCP tests
+python -m src.run_evals  # Golden-set accuracy + adversarial hallucination/tone red-team evals
 ```
 
 ---
